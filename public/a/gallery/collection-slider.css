@@ -78,11 +78,12 @@
 	cursor: grabbing;
 }
 
-.product-collection.is-slider-ready .product-collection-slider__viewport.is-draggable .product-collection-slider__item {
-	cursor: inherit;
+.product-collection.is-slider-ready .product-collection-slider__viewport.is-dragging .product-collection-slider__item {
+	cursor: grabbing;
 }
 
 .product-collection.is-slider-ready .product-collection-slider__item {
+	cursor: pointer;
 	position: relative;
 	display: block;
 	overflow: hidden;
