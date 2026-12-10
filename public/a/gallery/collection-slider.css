@@ -1,0 +1,170 @@
+/* Добавить после существующих стилей product-collection-slider в main_test.css. */
+.product-collection.is-slider-ready {
+	--collection-reveal-duration: 702ms;
+	--collection-shift-duration: 300ms;
+	--collection-shift-offset: 75%;
+}
+
+.product-collection.is-slider-ready .product-collection-part-content__slider {
+	/* Существующие переменные шаблона: размеры при ширине окна 1440 px. */
+	--collection-slide-width: 107;
+	--collection-slide-height: 128;
+	--collection-gap: 12;
+	--collection-column-gap: 12;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__frame {
+	position: relative;
+	display: block;
+	width: 100%;
+	aspect-ratio: 5 / 6;
+	overflow: hidden;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__frame > img,
+.product-collection.is-slider-ready .product-collection-slider__layer,
+.product-collection.is-slider-ready .product-collection-slider__layer > img {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__frame img {
+	object-fit: cover;
+	object-position: center;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__layer {
+	pointer-events: none;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__layer.is-revealing {
+	mask-image: linear-gradient(
+		to bottom right,
+		#000 37.2%,
+		rgb(0 0 0 / 88%) 43.6%,
+		rgb(0 0 0 / 50%) 50%,
+		rgb(0 0 0 / 12%) 56.4%,
+		transparent 62.8%
+	);
+	mask-size: 300% 300%;
+	mask-position: 94.2% 94.2%;
+	mask-repeat: no-repeat;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__track {
+	width: 100%;
+	left: 0;
+	transition: none;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__page {
+	display: flex;
+	flex: 0 0 100%;
+	min-width: 0;
+	gap: var(--collection-gap-size);
+}
+
+.product-collection.is-slider-ready .product-collection-slider__viewport.is-draggable {
+	cursor: grab;
+	touch-action: pan-y pinch-zoom;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__viewport.is-dragging {
+	cursor: grabbing;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__viewport.is-draggable .product-collection-slider__item {
+	cursor: inherit;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__item {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	-webkit-tap-highlight-color: transparent;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__item img {
+	aspect-ratio: 5 / 6;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__item::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 1px solid #000;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__item[aria-pressed="true"]::after {
+	opacity: 1;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__dot {
+	position: relative;
+	width: 4px;
+	height: 4px;
+}
+
+/* Область клика захватывает зазор между точками. */
+.product-collection.is-slider-ready .product-collection-slider__dot::after {
+	content: "";
+	position: absolute;
+	inset: -8px -3px;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__nav::before,
+.product-collection.is-slider-ready .product-collection-slider__dot {
+	transition: opacity 50ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.product-collection.is-slider-ready .product-collection-slider__nav:hover::before,
+	.product-collection.is-slider-ready .product-collection-slider__dot:hover {
+		opacity: .65;
+	}
+}
+
+.product-collection.is-slider-ready .product-collection-slider__nav:active::before,
+.product-collection.is-slider-ready .product-collection-slider__dot:active {
+	opacity: .4;
+	transition: opacity 100ms ease-out;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__item:active::after {
+	opacity: 1;
+	transition: opacity 100ms ease-out;
+}
+
+.product-collection.is-slider-ready .product-collection-part-content__slider :focus-visible {
+	outline: 2px solid #111;
+	outline-offset: -2px;
+}
+
+.product-collection.is-slider-ready .product-collection-slider__dot:focus-visible {
+	outline-offset: 2px;
+}
+
+.product-collection.is-slider-ready .product-collection-part-content__slider [hidden] {
+	display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.product-collection.is-slider-ready .product-collection-slider__nav::before,
+	.product-collection.is-slider-ready .product-collection-slider__nav:active::before,
+	.product-collection.is-slider-ready .product-collection-slider__dot,
+	.product-collection.is-slider-ready .product-collection-slider__dot:active,
+	.product-collection.is-slider-ready .product-collection-slider__item::after,
+	.product-collection.is-slider-ready .product-collection-slider__item:active::after {
+		transition: none;
+	}
+}

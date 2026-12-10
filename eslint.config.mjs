@@ -5,5 +5,5 @@ import nextTypeScript from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
-  globalIgnores([".next/**", "out/**", "public/media/**", "generated/**"]),
+  globalIgnores([".next/**", "out/**", "public/media/**", "public/a/gallery/demo/jquery.min.js", "generated/**"]),
 ]);
