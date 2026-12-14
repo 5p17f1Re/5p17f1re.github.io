@@ -45,8 +45,9 @@ function collectionSlider() {
 		}
 		let current = hero;
 		let pending = null;
+		let prepared = null;
 		let selected = 0;
-		let requested = 0;
+		let readyIndex = 0;
 		let displayedPage = 0;
 		let movingForward = true;
 		let pageAnimation = null;
@@ -138,6 +139,22 @@ function collectionSlider() {
 			keyboardTarget = null;
 		}
 
+		function createPhoto(index) {
+			const slide = photos[index];
+			const photo = document.createElement('img');
+			photo.alt = slide.alt;
+			photo.draggable = false;
+			if (slide.sizes) photo.sizes = slide.sizes;
+			if (slide.srcset) photo.srcset = slide.srcset;
+			photo.src = slide.src;
+			return photo;
+		}
+
+		function preparePhoto(index) {
+			if (index === selected || prepared?.index === index || broken.has(index) || gesture || pageAnimation) return;
+			prepared = { index, photo: createPhoto(index) };
+		}
+
 		function cancelPending() {
 			if (!pending) return;
 			pending.layer.remove();
@@ -151,20 +168,24 @@ function collectionSlider() {
 				releaseGesture();
 				if (!pageAnimation) showPage(displayedPage);
 			}
+			if (pending && index === selected) return;
 			cancelPending();
 			keyboardTarget = null;
 			const step = forward ? 1 : -1;
 			for (let tries = 0; tries < photos.length; tries++, index = wrap(index + step, photos.length)) {
-				if (index === selected && !broken.has(index)) break;
+				if (index === readyIndex && !broken.has(index)) break;
 				if (broken.has(index) && !(retry && tries === 0)) continue;
-				requested = index;
+				// Move the single selection border on click, even while the full image loads.
+				movingForward = forward;
+				markSelection(index);
+				syncPage();
+				if (focus) {
+					keyboardTarget = index;
+					focusSelection();
+				}
 				const slide = photos[index];
-				const photo = document.createElement('img');
-				photo.alt = slide.alt;
-				photo.draggable = false;
-				if (slide.sizes) photo.sizes = slide.sizes;
-				if (slide.srcset) photo.srcset = slide.srcset;
-				photo.src = slide.src;
+				const photo = prepared?.index === index ? prepared.photo : createPhoto(index);
+				prepared = null;
 				const layer = make('span', 'layer');
 				layer.setAttribute('aria-hidden', 'true');
 				layer.style.visibility = 'hidden';
@@ -187,25 +208,23 @@ function collectionSlider() {
 				frame.removeAttribute('aria-busy');
 				broken.delete(index);
 				buttons[index].setAttribute('aria-label', slide.alt);
-				movingForward = forward;
-				markSelection(index);
+				readyIndex = index;
 				if (transitions.length === 2) commit(transitions[0]);
 				frame.append(layer);
 				reveal(entry, forward);
-				syncPage();
-				if (focus) {
-					keyboardTarget = index;
-					focusSelection();
-				}
 				return;
 			}
-			requested = selected;
+			movingForward = forward;
+			if (selected !== readyIndex) markSelection(readyIndex);
 			syncPage();
-			if (focus) buttons[selected].focus({ preventScroll: true });
+			if (focus) {
+				keyboardTarget = readyIndex;
+				focusSelection();
+			}
 		}
 
 		function stepPhoto(forward, focus) {
-			selectPhoto(wrap(requested + (forward ? 1 : -1), photos.length), forward, focus);
+			selectPhoto(wrap(selected + (forward ? 1 : -1), photos.length), forward, focus);
 		}
 
 		// All pages stay mounted. Only visible pages accept pointer input.
@@ -258,7 +277,7 @@ function collectionSlider() {
 
 		function syncPage() {
 			const target = pageOf(selected);
-			if (pageAnimation || gesture || pending || displayedPage === target) return;
+			if (pageAnimation || gesture || displayedPage === target) return;
 			const step = pageStep();
 			placeNeighbour(target, movingForward);
 			finishPage(target, movingForward ? 0 : -step, movingForward ? -step : 0, pageSlideDurationMs);
@@ -341,7 +360,7 @@ function collectionSlider() {
 				dot.type = 'button';
 				dot.setAttribute('aria-label', 'Группа ' + (pageIndex + 1) + ' из ' + pageCount);
 				dot.addEventListener('click', () => {
-					if (pageIndex !== pageOf(requested)) selectPhoto(pageIndex * photosPerPage, pageIndex > pageOf(requested));
+					if (pageIndex !== pageOf(selected)) selectPhoto(pageIndex * photosPerPage, pageIndex > pageOf(selected));
 				});
 				dots.append(dot);
 			}
@@ -375,6 +394,8 @@ function collectionSlider() {
 			}
 			button.append(thumb);
 			if (thumb.complete && !thumb.naturalWidth) thumbError();
+			button.addEventListener('pointerenter', () => preparePhoto(index));
+			button.addEventListener('focus', () => preparePhoto(index));
 			button.addEventListener('click', event => {
 				if (ignoreClick && event.detail) return;
 				selectPhoto(index, index >= selected, false, true);
@@ -417,7 +438,7 @@ function collectionSlider() {
 		$(slider).data('collectionSlider', true);
 
 		function firstPhotoFailed() {
-			if (current !== hero || selected !== 0) return;
+			if (current !== hero || readyIndex !== 0) return;
 			broken.add(0);
 			if (!pending && photos.length > 1) selectPhoto(1, true);
 		}

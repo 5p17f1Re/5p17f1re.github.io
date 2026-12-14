@@ -150,11 +150,6 @@
 	transition: opacity 100ms ease-out;
 }
 
-.product-collection.is-slider-ready .product-collection-slider__item:active::after {
-	opacity: 1;
-	transition: opacity 100ms ease-out;
-}
-
 .product-collection.is-slider-ready .product-collection-part-content__slider :focus-visible {
 	outline: 2px solid #111;
 	outline-offset: -2px;
@@ -173,8 +168,7 @@
 	.product-collection.is-slider-ready .product-collection-slider__nav:active::before,
 	.product-collection.is-slider-ready .product-collection-slider__dot,
 	.product-collection.is-slider-ready .product-collection-slider__dot:active,
-	.product-collection.is-slider-ready .product-collection-slider__item::after,
-	.product-collection.is-slider-ready .product-collection-slider__item:active::after {
+	.product-collection.is-slider-ready .product-collection-slider__item::after {
 		transition: none;
 	}
 }
