@@ -2,7 +2,6 @@
 /* Стили сайта для автономного примера. */
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; color: #000; background: #fff; }
-.product-collection { -webkit-font-smoothing: antialiased; }
 .container-card {
   position: relative;
   display: block;
@@ -319,4 +318,50 @@ body { margin: 0; color: #000; background: #fff; }
 
 .product-collection-part-content > img {
 	transition: opacity 0.45s ease;
+}
+
+@media (min-width: 1025px) and (max-width: 1439px) {
+	.product-collection-part-head__heading {
+		font-size: 6.66vw;
+		line-height: .85;
+	}
+}
+.product-collection-part-head__short {
+	flex-shrink: 0;
+	max-width: 100%;
+}
+.product-collection-part:last-child .product-collection-part-head__short {
+	flex-shrink: 1;
+}
+@media (max-width: 1024px) {
+	.product-collection-in {
+		flex-direction: column;
+		gap: 12px;
+	}
+	.product-collection-part {
+		width: 100%;
+	}
+	.product-collection-part-head {
+		min-height: 0;
+		justify-content: space-between;
+		align-items: flex-start;
+	}
+	.product-collection-part-head__heading {
+		font-size: clamp(30px, 9.2vw, 66px);
+		padding-block: 8px;
+	}
+	.product-collection-part-head__short {
+		padding: 8px 0;
+		font-size: 16px;
+		line-height: 1.05;
+	}
+	.product-collection-part-content--flex {
+		padding: 0;
+		gap: 32px;
+	}
+	.product-collection-part-content__text span {
+		font-size: 27px;
+		line-height: 1;
+		text-indent: min(28vw, 120px);
+	}
 }
