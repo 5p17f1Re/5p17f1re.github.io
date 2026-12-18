@@ -328,6 +328,7 @@ function collectionSlider() {
 
 		function bindSwipe(target, onPhoto) {
 			target.addEventListener('pointerdown', event => {
+				if (!event.isPrimary && onPhoto && gesture?.target === target) releaseGesture();
 				if (!event.isPrimary || event.button !== 0 || gesture) return;
 				ignoreClick = false;
 				const strip = !onPhoto && mobile.matches;
@@ -336,7 +337,10 @@ function collectionSlider() {
 				} else if (onPhoto ? photos.length === 1 : pageCount === 1) return;
 				const paused = !onPhoto && !!pageAnimation;
 				if (paused) pageAnimation.pause();
-				gesture = { target, paused, strip, startScroll: strip ? viewport.scrollLeft : 0, id: event.pointerId, x: event.clientX, y: event.clientY, offset: 0 };
+				gesture = {
+					target, paused, strip, startScroll: strip ? viewport.scrollLeft : 0,
+					id: event.pointerId, x: event.clientX, y: event.clientY, offset: 0, started: event.timeStamp
+				};
 			});
 			target.addEventListener('pointermove', event => {
 				if (gesture?.target !== target || gesture.id !== event.pointerId || gesture.paused) return;
@@ -371,8 +375,16 @@ function collectionSlider() {
 
 			function settle(event) {
 				if (gesture?.target !== target || gesture.id !== event.pointerId) return;
-				const { distance, offset, strip } = releaseGesture();
+				const { distance, offset, strip, x, y, started } = releaseGesture();
 				if (strip) return;
+				// Resolve taps and swipes together so a swipe cannot also trigger a tap.
+				if (onPhoto && mobile.matches && !distance) {
+					if (event.type !== 'pointerup' || event.timeStamp - started > 500) return;
+					if (Math.max(Math.abs(event.clientX - x), Math.abs(event.clientY - y)) >= 6) return;
+					const bounds = frame.getBoundingClientRect();
+					stepPhoto(x >= bounds.left + bounds.width / 2);
+					return;
+				}
 				const forward = offset < 0;
 				const change = distance && event.type === 'pointerup' && Math.abs(offset) >= Math.min(48, distance * .15);
 				if (distance && !onPhoto) {
