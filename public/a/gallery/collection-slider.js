@@ -1,5 +1,6 @@
 function collectionSlider() {
 	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const mobile = window.matchMedia('(max-width: 1199px)');
 	const pageSlideDurationMs = 380;
 	const dragSettleDurationMs = 230;
 	const prefix = 'product-collection-slider__';
@@ -166,7 +167,7 @@ function collectionSlider() {
 		async function selectPhoto(index, forward, focus = false, retry = false) {
 			if (gesture) {
 				releaseGesture();
-				if (!pageAnimation) showPage(displayedPage);
+				if (!mobile.matches && !pageAnimation) showPage(displayedPage);
 			}
 			if (pending && index === selected) return;
 			cancelPending();
@@ -275,7 +276,40 @@ function collectionSlider() {
 			animation.oncancel = finish;
 		}
 
+		function revealThumbnail() {
+			if (!mobile.matches || viewport.scrollWidth <= viewport.clientWidth) return;
+			const bounds = viewport.getBoundingClientRect();
+			const item = buttons[selected].getBoundingClientRect();
+			if (item.left < bounds.left) viewport.scrollLeft += item.left - bounds.left;
+			else if (item.right > bounds.right) viewport.scrollLeft += item.right - bounds.right;
+		}
+
+		function updateLayout() {
+			if (gesture) releaseGesture();
+			const animation = pageAnimation;
+			pageAnimation = null;
+			animation?.cancel();
+			track.style.transform = '';
+			viewport.scrollLeft = 0;
+			if (!mobile.matches) {
+				showPage(pageOf(selected));
+				return;
+			}
+			// Mobile uses native scrolling, with every thumbnail in source order.
+			for (const page of pages) {
+				page.style.order = '';
+				page.inert = false;
+			}
+			for (const button of buttons) button.tabIndex = 0;
+			revealThumbnail();
+			focusSelection();
+		}
+
 		function syncPage() {
+			if (mobile.matches) {
+				revealThumbnail();
+				return;
+			}
 			const target = pageOf(selected);
 			if (pageAnimation || gesture || displayedPage === target) return;
 			const step = pageStep();
@@ -296,10 +330,13 @@ function collectionSlider() {
 			target.addEventListener('pointerdown', event => {
 				if (!event.isPrimary || event.button !== 0 || gesture) return;
 				ignoreClick = false;
-				if (onPhoto ? photos.length === 1 : pageCount === 1) return;
+				const strip = !onPhoto && mobile.matches;
+				if (strip) {
+					if (event.pointerType !== 'mouse' || viewport.scrollWidth <= viewport.clientWidth) return;
+				} else if (onPhoto ? photos.length === 1 : pageCount === 1) return;
 				const paused = !onPhoto && !!pageAnimation;
 				if (paused) pageAnimation.pause();
-				gesture = { target, paused, id: event.pointerId, x: event.clientX, y: event.clientY, offset: 0 };
+				gesture = { target, paused, strip, startScroll: strip ? viewport.scrollLeft : 0, id: event.pointerId, x: event.clientX, y: event.clientY, offset: 0 };
 			});
 			target.addEventListener('pointermove', event => {
 				if (gesture?.target !== target || gesture.id !== event.pointerId || gesture.paused) return;
@@ -309,13 +346,17 @@ function collectionSlider() {
 					if (Math.max(Math.abs(dx), dy) < 6) return;
 					if (dy > Math.abs(dx)) {
 						releaseGesture();
-						syncPage();
+						if (!mobile.matches) syncPage();
 						return;
 					}
 					gesture.distance = onPhoto ? frame.getBoundingClientRect().width : pageStep();
 					ignoreClick = true;
 					target.setPointerCapture(event.pointerId);
 					if (!onPhoto) viewport.classList.add('is-dragging');
+				}
+				if (gesture.strip) {
+					viewport.scrollLeft = gesture.startScroll - dx;
+					return;
 				}
 				const distance = gesture.distance;
 				gesture.offset = Math.max(-distance, Math.min(dx, distance));
@@ -330,7 +371,8 @@ function collectionSlider() {
 
 			function settle(event) {
 				if (gesture?.target !== target || gesture.id !== event.pointerId) return;
-				const { distance, offset } = releaseGesture();
+				const { distance, offset, strip } = releaseGesture();
+				if (strip) return;
 				const forward = offset < 0;
 				const change = distance && event.type === 'pointerup' && Math.abs(offset) >= Math.min(48, distance * .15);
 				if (distance && !onPhoto) {
@@ -339,7 +381,7 @@ function collectionSlider() {
 					finishPage(page, start + offset, change ? (forward ? -distance : 0) : start, dragSettleDurationMs);
 					if (change) selectPhoto(page * photosPerPage, forward);
 				} else if (change) stepPhoto(forward);
-				syncPage();
+				if (!mobile.matches) syncPage();
 			}
 			target.addEventListener('pointerup', settle);
 			target.addEventListener('pointercancel', settle);
@@ -394,7 +436,9 @@ function collectionSlider() {
 			}
 			button.append(thumb);
 			if (thumb.complete && !thumb.naturalWidth) thumbError();
-			button.addEventListener('pointerenter', () => preparePhoto(index));
+			button.addEventListener('pointerenter', event => {
+				if (event.pointerType === 'mouse') preparePhoto(index);
+			});
 			button.addEventListener('focus', () => preparePhoto(index));
 			button.addEventListener('click', event => {
 				if (ignoreClick && event.detail) return;
@@ -433,7 +477,9 @@ function collectionSlider() {
 		});
 		bindSwipe(viewport, false);
 		bindSwipe(frame, true);
-		showPage(0);
+		updateLayout();
+		mobile.addEventListener('change', updateLayout);
+		if (window.ResizeObserver) new ResizeObserver(revealThumbnail).observe(viewport);
 		markSelection(0);
 		$(slider).data('collectionSlider', true);
 
