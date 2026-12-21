@@ -19,7 +19,7 @@ const resources={
 const types={png:'image/png',svg:'image/svg+xml',webp:'image/webp',css:'text/css',js:'text/javascript',html:'text/html'};
 const text=f=>fs.readFileSync(f,'utf8');
 const readPresets=()=>fs.readdirSync(presetsDir).filter(f=>f.endsWith('.json')).map(f=>JSON.parse(text(path.join(presetsDir,f))));
-const names={lollipops:'Lollipops',hearts:'Hearts',beads:'Beads',base:'База',friends:'Avgvst × Друзья',encyclopedia:'Encyclopedia'};
+const names={lollipops:'Lollipops',hearts:'Hearts',beads:'Beads',echo:'Echo'};
 const toolLink='<a class="open-studio" href="lollipops/">Настроить объекты <span aria-hidden="true">↗</span></a><script>window.addEventListener("storage",e=>{if(e.key==="avgvst-menu-updated")location.reload()})</script>';
 
 function html(id,token){
@@ -33,7 +33,8 @@ function html(id,token){
   return source.replaceAll('src="assets/','src="../assets/').replace('href="menu.css"','href="../menu.css"')
     .replace('</head>','<link rel="stylesheet" href="../_local/controls.css">'+css+inject+'</head>')
     .replace('<body>','<body class="editing">')
-    .replace('<script src="menu.js"></script>',()=>text(path.join(work,'panel.html'))+'<script src="../menu.js"></script>'+scripts);
+    .replace('../assets/lollipops/yellow/poster.webp','../assets/'+id+'/'+(settings.color||'default')+'/poster.webp')
+    .replace('<script src="menu.js"></script>','<script src="../menu.js"></script>'+scripts);
 }
 
 function server(){
@@ -53,7 +54,7 @@ function server(){
       if(!route.startsWith(base))return json({error:'Нет страницы'},404);
       const parts=route.slice(base.length).split('/');
       const [id,op]=parts;
-      const known=ids().includes(id);
+      const known=Object.hasOwn(names,id)&&ids().includes(id);
       if(known&&parts.length===1)return redirect(base+id+'/');
       if(req.method==='GET'){
         if(!id||id==='index.html'||(known&&parts.length===2&&!op))return send(200,'text/html; charset=utf-8',html(known?id:null,token));
@@ -72,7 +73,11 @@ function server(){
       const input=JSON.parse(body),settings=validate(input.settings,read(id));
       if(op==='preview'&&modelFor(id)){
         if(!Number.isFinite(input.angle)||input.angle<0||input.angle>360)throw Error('Проверьте ракурс');
-        if(!previews.has(id))previews.set(id,modelFor(id).previewRenderer(temp).catch(error=>{previews.delete(id);throw error}));
+        if(!previews.has(id)){
+          const cache=path.join(temp,id);
+          fs.mkdirSync(cache,{recursive:true});
+          previews.set(id,modelFor(id).previewRenderer(cache).catch(error=>{previews.delete(id);throw error}));
+        }
         const render=await previews.get(id);
         return send(200,'image/png',await render(settings,input.angle));
       }

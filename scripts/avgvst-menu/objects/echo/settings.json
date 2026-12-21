@@ -1,0 +1,23 @@
+{
+  "material": {
+    "frost": 25
+  },
+  "light": {
+    "power": 100,
+    "size": 100,
+    "lightX": 0,
+    "lightY": 0,
+    "rim": 100
+  },
+  "framing": {
+    "scale": 100,
+    "x": 0,
+    "y": 0,
+    "tilt": 0
+  },
+  "motion": {
+    "period": 4.8,
+    "inertia": 57,
+    "start": 0
+  }
+}

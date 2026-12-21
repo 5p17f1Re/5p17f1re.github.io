@@ -1,79 +1,48 @@
 (() => {
   const ui=window.menuStudio;
   const $=s=>document.querySelector(s);
-  const panel=$('.studio-panel'),save=$('#save-object'),reset=$('#reset-object'),output=$('#result');
-  const controls=$('#controls'), looks=$('#looks'),pick=$('#look'),form=$('#preset-form');
-  const hero=$('.scene'), view=$('.view'), object=$('[data-object="'+ui.id+'"]');
-  const art=object.querySelector('.art');
-  const isGlass=!!ui.settings.motion;
-  const hasPresets=!!ui.settings.material && !!ui.settings.light;
-  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const object=$('.rail [data-object="'+ui.id+'"]');
   const draft=ui.draft=structuredClone(ui.settings);
-  const sliders=[];
-  let saving=false,archive=false,still,angle=draft.motion?.start||0;
-  let activeImage='',wanted='',busy=false,timer,frameURL;
-  const live=[hero,art].map(el=>{
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const dirty=()=>!same(draft,ui.settings);
+  const name=ui.names[ui.id];
+  document.title=name+' · Мастерская AVGVST';
+  $('header').insertAdjacentHTML('beforeend','<span class="studio-heading">Мастерская</span><output class="studio-status" aria-live="polite"></output><a href="../" class="back-to-menu">← К меню</a>');
+  const status=$('.studio-status');
+  for(const item of document.querySelectorAll('.rail a[data-object]')){
+    item.href='../'+item.dataset.object+'/';
+    if(item===object)item.setAttribute('aria-current','page');
+  }
+  const live=[$('.scene'),object.querySelector('.art')].map(el=>{
     const img=new Image();
     img.className='live-frame';img.hidden=true;img.alt='';
     el.append(img);return img;
   });
-  const dirty=()=>!equal(draft,ui.settings);
+  const glass=!!draft.color;
+  let version=object.dataset.version||'05',angle=draft.motion.start;
+  let syncing=false,saving=false,playing=false,fast=false;
+  let wanted='',busy=false,timer,frameURL;
+  const archive=()=>version!=='05';
   function notify(message,error=false){
-    output.textContent=message;
-    output.toggleAttribute('data-error',error);
+    status.textContent=message;
+    status.toggleAttribute('data-error',error);
   }
   async function post(action,data){
     const res=await fetch(action,{method:'POST',headers:{'Content-Type':'application/json','X-Avgvst-Studio':ui.token},body:JSON.stringify(data)});
     if(!res.ok)throw Error((await res.json()).error);
     return action==='preview'?res.blob():res.json();
   }
-
-  $('main').append(panel);
-  $('header').insertAdjacentHTML('beforeend','<span class="studio-heading">Мастерская</span><a href="../" class="back-to-menu">← К меню</a><button type="button" class="show-panel" aria-expanded="true">Скрыть настройки</button>');
-  const collapse=$('.show-panel');
-  collapse.onclick=()=>{
-    const shut=document.body.classList.toggle('collapsed');
-    collapse.setAttribute('aria-expanded',!shut);
-    collapse.textContent=shut?'Настройки':'Скрыть настройки';
-  };
-  $('#object-name').textContent=ui.names[ui.id]||ui.id;
-  for(const item of document.querySelectorAll('.rail a[data-object]')){
-    item.href='../'+item.dataset.object+'/';
-    if(item===object)item.setAttribute('aria-current','page');
-  }
-  if(!isGlass){
-    hero.hidden=true;
-    $('.status').hidden=true;
-    $('footer').hidden=true;
-    const frame=document.createElement('div');
-    frame.className='still-preview';
-    still=object.cloneNode(true);
-    still.removeAttribute('href');
-    frame.innerHTML='<div class="rail" aria-hidden="true"></div>';
-    frame.firstChild.append(still);
-    view.append(frame);
-    new ResizeObserver(()=>{
-      frame.style.setProperty('--zoom',Math.min(view.clientWidth/160,view.clientHeight/128,5));
-    }).observe(view);
-  }
-
   function showFrame(visible){
     for(const img of live){
       img.hidden=!visible;
       img.parentNode.classList.toggle('previewing',visible);
     }
   }
-  function needsRender(){
-    return isGlass&&!archive&&['material','light','model'].some(k=>!equal(draft[k],ui.settings[k]));
-  }
-  // At most one preview request is in flight. Drop superseded slider values,
-  // but keep showing the most recent completed angle during a turn.
+  // Serialize renders. Superseded settings are dropped, but while rotating,
+  // keep displaying the most recent completed angle until the next is ready.
   function queueFrame(){
-    if(!needsRender()){
-      wanted='';activeImage='';showFrame(false);return;
-    }
-    wanted=JSON.stringify([draft.material,draft.light,draft.model,draft.color]);
-    if(!busy&&!timer)timer=setTimeout(renderFrame,38);
+    if(!wanted||busy||timer)return;
+    timer=setTimeout(renderFrame,32);
   }
   async function renderFrame(){
     timer=null;
@@ -84,14 +53,11 @@
       const blob=await post('preview',{settings:draft,angle:at});
       if(key!==wanted)return;
       const src=URL.createObjectURL(blob);
-      const old=frameURL;
       for(const img of live)img.src=src;
+      if(frameURL)URL.revokeObjectURL(frameURL);
       frameURL=src;
-      if(old)URL.revokeObjectURL(old);
       showFrame(true);
-      activeImage=key;
-      if(!saving)notify('Предпросмотр · есть изменения');
-    }catch(error){notify(error.message,true)}
+    }catch(error){if(!saving&&key===wanted)notify(error.message,true)}
     finally{
       busy=false;
       if(wanted&&(wanted!==key||angle!==at))queueFrame();
@@ -100,86 +66,155 @@
   ui.angleChanged=next=>{
     if(next===angle)return;
     angle=next;
-    if(wanted)queueFrame();
+    queueFrame();
   };
-
   function update(){
     ui.apply(draft);
-    if(still)still.querySelector('.art').style.cssText=art.style.cssText;
-    save.disabled=saving||!dirty()||archive;
-    reset.disabled=saving||!dirty();
-    if(hasPresets)pick.value=String(ui.presets.findIndex(p=>equal(p.light,draft.light)&&equal(p.material,draft.material)));
-    if(!saving)notify(archive?'Архивный вариант':dirty()?'Есть изменения':'Как в меню');
-    queueFrame();
-    if(needsRender()&&!activeImage&&!saving)notify('Обновляем предпросмотр…');
+    if(!saving)notify(archive()?'Архивный вариант':dirty()?'Есть изменения':'Как в меню');
+    const render=!archive()&&['material','light','model'].some(k=>!same(draft[k],ui.settings[k]));
+    const key=render?JSON.stringify([draft.material,draft.light,draft.model,draft.color]):'';
+    if(key===wanted)return;
+    wanted=key;
+    if(!wanted)showFrame(false);
+    else queueFrame();
   }
-  ui.selected=(id,color)=>{
-    document.title=ui.names[ui.id]+' · Мастерская AVGVST';
-    if(!isGlass)return;
-    archive=id!=='05';
-    if(!archive&&!saving&&ui.settings.color)draft.color=color;
-    $('#archive-note').hidden=!archive;
-    controls.hidden=archive;looks.hidden=archive||!hasPresets;
-    update();
-  };
 
-  function syncControls(){
-    for(const slider of sliders)slider.update();
-    update();
+  // Controls and folders are registered with DialKit. Only keys supported by
+  // the current renderer appear in its panel and are copied from a preset.
+  const groups=Object.entries(ui.sections).filter(([key])=>draft[key]).map(([key,{name,fields}])=>({
+    key,name,fields:Object.keys(draft[key]).map(field=>{
+      const [text,min,max,step,unit]=fields[field];
+      const label=unit==='°'?text+' °':text+', '+unit.trim();
+      return {field,label,min,max,step};
+    })
+  }));
+  function matchPreset(){
+    return ui.presets.find(p=>['light','material'].every(k=>
+      Object.keys(draft[k]).every(field=>p[k][field]===draft[k][field])))?.name||'';
   }
-  function fillLooks(){
-    pick.replaceChildren(new Option('Свои настройки','-1'));
-    pick.firstChild.disabled=true;
-    ui.presets.forEach((p,i)=>pick.add(new Option(p.name,String(i))));
-  }
-  looks.hidden=!hasPresets;
-  fillLooks();
-  pick.onchange=()=>{
-    const {light,material}=structuredClone(ui.presets[Number(pick.value)]);
-    Object.assign(draft,{light,material});syncControls();
-  };
-  $('#new-look').onclick=()=>{form.hidden=false;form.querySelector('input').focus()};
-  $('#cancel-preset').onclick=()=>{form.hidden=true};
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    try{
-      ui.presets=await post('preset',{name:form.querySelector('input').value,settings:draft});
-      fillLooks();update();form.reset();form.hidden=true;notify('Пресет сохранён в проекте');
-    }catch(error){notify(error.message,true)}
-  };
-
-  for(const [section,{name,fields}] of Object.entries(ui.sections)){
-    if(!draft[section])continue;
-    const details=document.createElement('details');
-    details.open=section==='light'||(section==='framing'&&!isGlass);
-    const summary=document.createElement('summary');summary.textContent=name;
-    details.append(summary);controls.append(details);
-    for(const [key,[label,min,max,step,unit]] of Object.entries(fields)){
-      const props={label,min,max,step,unit,value:draft[section][key],onChange:n=>{
-        draft[section][key]=n;
-        sync();
-        update();
-      }};
-      const slider=window.DialKit.mountSlider(details,props);
-      function sync(){slider.update({...props,value:draft[section][key]})}
-      sliders.push({update:sync});
+  const select=(value,options)=>({type:'select',default:value,options});
+  const action=label=>({type:'action',label});
+  const variants=[...document.querySelectorAll('[data-key]')].map(el=>({value:el.dataset.key,label:el.dataset.key+' '+el.lastChild.textContent}));
+  const colors=[...document.querySelectorAll('[data-color]')].map(el=>({value:el.dataset.color,label:el.title}));
+  function config(){
+    const spec={};
+    if(glass)spec.Вариант=select(version,variants);
+    if(glass&&!archive())spec.Цвет=select(draft.color,colors);
+    spec.Вращать=playing;
+    spec.Просмотр={
+      _collapsed:true,'Ускорить вдвое':fast,
+      front:action('0°'),side:action('90°'),back:action('180°'),other:action('270°')
+    };
+    if(archive())return spec;
+    spec.Пресет=select(matchPreset(),[{value:'',label:'Свои настройки'},...ui.presets.map(p=>({value:p.name,label:p.name}))]);
+    for(const {key,name,fields} of groups){
+      const folder=spec[name]={_collapsed:key!=='light'||matchMedia('(max-height: 834px)').matches};
+      for(const {field,label,min,max,step} of fields)folder[label]=[draft[key][field],min,max,step];
     }
+    spec['Новый пресет']={_collapsed:true,Название:{type:'text',default:'',placeholder:'Свет и материал'},add:action('Сохранить пресет')};
+    spec.reset=action('Сбросить');
+    spec.save=action('Сохранить в меню');
+    return spec;
   }
-
-  reset.onclick=()=>{
-    Object.assign(draft,structuredClone(ui.settings));
-    if(isGlass)location.hash='05-'+draft.color;
-    activeImage='';syncControls();
+  const panel=window.DialKit.createDialKit(name,config(),{id:'avgvst-'+ui.id,onAction});
+  const defaultOpen=matchMedia('(min-width: 741px)').matches;
+  const onOpenChange=open=>document.body.classList.toggle('dials-open',open);
+  onOpenChange(defaultOpen);
+  const root=window.DialKit.createDialRoot({
+    mode:'popover',position:'bottom-right',defaultOpen,onOpenChange
+  });
+  function syncControls(rebuild=false){
+    const values={Вращать:playing,Просмотр:{'Ускорить вдвое':fast}};
+    if(glass)values.Вариант=version;
+    if(!archive()){
+      if(glass)values.Цвет=draft.color;
+      values.Пресет=matchPreset();
+      for(const {key,name,fields} of groups){
+        values[name]=Object.fromEntries(fields.map(({field,label})=>[label,draft[key][field]]));
+      }
+    }
+    syncing=true;
+    try{
+      if(rebuild)panel.updateConfig(config());
+      panel.setValues(values);
+    }finally{syncing=false}
+  }
+  ui.playingChanged=value=>{
+    if(playing===value)return;
+    playing=value;
+    syncing=true;
+    try{panel.setValue('Вращать',value)}finally{syncing=false}
   };
+  ui.selected=(id,color)=>{
+    const wasArchive=archive();
+    version=id;
+    if(!archive()&&glass&&!saving)draft.color=color;
+    syncControls(wasArchive!==archive());
+    update();
+  };
+  panel.subscribe(values=>{
+    if(syncing||saving)return;
+    if(glass&&values.Вариант!==version){
+      location.hash=values.Вариант==='05'?'05-'+draft.color:values.Вариант;
+      return;
+    }
+    if(values.Вращать!==playing)ui.rotate(values.Вращать);
+    if(values.Просмотр['Ускорить вдвое']!==fast){
+      fast=values.Просмотр['Ускорить вдвое'];
+      ui.setFast(fast);
+    }
+    if(archive())return;
+    if(glass&&values.Цвет!==draft.color){
+      draft.color=values.Цвет;
+      location.hash='05-'+draft.color;
+    }
+    const preset=ui.presets.find(p=>p.name===values.Пресет);
+    const applyPreset=preset&&preset.name!==matchPreset();
+    for(const {key,name,fields} of groups){
+      for(const {field,label} of fields){
+        draft[key][field]=applyPreset&&preset[key]?.[field]!=null?preset[key][field]:values[name][label];
+      }
+    }
+    if(applyPreset||values.Пресет!==matchPreset())syncControls();
+    update();
+  },false);
+
+  async function onAction(path){
+    if(saving)return;
+    if(path.startsWith('Просмотр.')){
+      const angles={front:0,side:90,back:180,other:270};
+      ui.goto(angles[path.split('.')[1]]);
+      return;
+    }
+    if(archive())return;
+    if(path==='reset'){
+      Object.assign(draft,structuredClone(ui.settings));
+      fast=false;
+      ui.setFast(false);
+      ui.rotate(false);
+      ui.goto(draft.motion.start);
+      if(glass)location.hash='05-'+draft.color;
+      syncControls();update();
+    }
+    if(path==='Новый пресет.add'){
+      const name=panel.getValues()['Новый пресет'].Название;
+      try{
+        ui.presets=await post('preset',{name,settings:draft});
+        syncControls(true);
+        panel.setValue('Новый пресет.Название','');
+        notify('Пресет сохранён в проекте');
+      }catch(error){notify(error.message,true)}
+    }
+    if(path==='save')await save();
+  }
   window.addEventListener('beforeunload',event=>{
     if(dirty()||saving){event.preventDefault();event.returnValue=true}
   });
-  save.onclick=async()=>{
-    if(saving||!dirty())return;
+  async function save(){
+    if(!dirty()){notify('Уже сохранено');return}
     saving=true;
-    const pending=structuredClone(draft);
-    $('.inspector').inert=$('footer').inert=true;
-    update();notify('Сохраняем…');
+    root.element.inert=true;
+    notify('Сохраняем…');
     const poll=setInterval(async()=>{
       try{
         const {message}=await (await fetch('progress')).json();
@@ -187,19 +222,19 @@
       }catch{ /* The save request reports connection failures. */ }
     },750);
     try{
-      const state=await post('save',{settings:pending,revision:ui.revision});
+      const state=await post('save',{settings:draft,revision:ui.revision});
       ui.settings=state.settings;ui.revision=state.revision;
-      saving=false;
       localStorage.setItem('avgvst-menu-updated',String(Date.now()));
       location.reload();
-    }catch(error){
-      saving=false;update();notify(error.message,true);
-    }finally{
+    }catch(error){notify(error.message,true)}
+    finally{
+      saving=false;
       clearInterval(poll);
-      $('.inspector').inert=$('footer').inert=false;
+      root.element.inert=false;
     }
-  };
-  const id=object.dataset.version;
-  ui.selected(id,$('.colors [aria-current]')?.dataset.color||draft.color);
-  if(!isGlass)update();
+  }
+  const color=$('.colors [aria-current]')?.dataset.color;
+  if(glass&&version==='05'&&color&&location.hash==='#05-'+color)draft.color=color;
+  syncControls();
+  update();
 })();

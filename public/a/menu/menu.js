@@ -31,6 +31,7 @@
   function bindTurn(link,settings,inspect){
   const key=link.dataset.object;
   const legacy=key==='lollipops';
+  const flip=key==='hearts';
   const motionSettings={...settings.motion};
   const art=link.querySelector('.art');
   if(!art.querySelector('canvas')){
@@ -59,6 +60,7 @@
   const play = find('.play');
   const speed = find('.speed');
   const names = {
+    default: studio?.names[key],
     '01': 'Подвеска целиком',
     '02': 'Серебро с гравировкой',
     '03': 'Белое стекло',
@@ -79,7 +81,7 @@
   });
   const defaultColor = settings.color || "default";
   let active, lastColor = defaultColor, choice = 0;
-  let mode = 'idle', pointer = false, focus = false, dragging = null;
+  let mode = 'idle', pointer = false, inspecting = false, focus = false, dragging = null;
   let angle = motionSettings.start, period = motionSettings.period*1000, velocity = 0, motion = null, frame = 0, previous = 0;
   let tickOnLoad = false;
 
@@ -209,8 +211,10 @@
   function start(next) {
     if (frame) cancelAnimationFrame(frame);
     mode = next;previous = performance.now();
+    if(flip)link.toggleAttribute('data-turning',next!=='idle'||!!dragging);
     const playing = mode === 'spin';
     if(inspect){
+      studio?.playingChanged?.(playing);
       play.setAttribute('aria-pressed',String(playing));
       play.querySelector('span').textContent = playing ? 'Пауза' : 'Вращать';
     }
@@ -248,7 +252,7 @@
   }
   function sync() {
     if (dragging || mode==='spin') return;
-    if ((pointer || focus) && !reduce.matches && !document.hidden) {
+    if ((pointer || inspecting || focus) && !reduce.matches && !document.hidden) {
       if (mode!=='hover') start('hover');
     } else if (mode==='hover') goto(motionSettings.start,true);
   }
@@ -266,29 +270,38 @@
   if(!inspect){select();return}
   const toggle=()=>{if(mode==='spin')rest();else start('spin')};
   play.addEventListener('click',toggle);
+  let fast=false;
   function displayPeriod(){
+    period=motionSettings.period*(fast?500:1000);
     const text=String(period/1000).replace('.',',');
     speed.textContent=text+' с';
     speed.setAttribute('aria-label','Оборот за '+text+' секунды. Изменить скорость');
   }
   displayPeriod();
   speed.addEventListener('click',()=>{
-    const base=motionSettings.period*1000;
-    period=period===base?base/2:base;
+    fast=!fast;
     displayPeriod();
   });
   for (const preset of presets) preset.addEventListener('click',()=>goto(Number(preset.dataset.angle)));
+  scene.addEventListener('pointerenter',e=>{inspecting=e.pointerType!=='touch';sync()});
+  scene.addEventListener('pointerleave',()=>{inspecting=false;sync()});
   scene.addEventListener('pointerdown',e=>{
     if (!e.isPrimary || e.button!==0) return;
     rest();scene.setPointerCapture(e.pointerId);
-    dragging={id:e.pointerId,x:e.clientX,from:angle};
+    dragging={id:e.pointerId,x:e.clientX,y:e.clientY,from:angle};
+    if(flip)link.toggleAttribute('data-turning',true);
   });
   scene.addEventListener('pointermove',e=>{
     if (!dragging || e.pointerId!==dragging.id) return;
-    angle=norm(dragging.from+(e.clientX-dragging.x)*360/scene.clientWidth);
+    const dx=e.clientX-dragging.x,dy=e.clientY-dragging.y;
+    if(flip&&dragging.vertical===undefined){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<4)return;
+      dragging.vertical=Math.abs(dy)>Math.abs(dx);
+    }
+    angle=norm(dragging.from+(dragging.vertical?dy/scene.clientHeight:dx/scene.clientWidth)*360);
     draw();
   });
-  scene.addEventListener('lostpointercapture',()=>{dragging=null});
+  scene.addEventListener('lostpointercapture',()=>{dragging=null;if(flip)link.removeAttribute('data-turning')});
   scene.addEventListener('keydown',e=>{
     const a=({ArrowLeft:angle-10,ArrowDown:angle-10,ArrowRight:angle+10,ArrowUp:angle+10,
       PageDown:angle-90,PageUp:angle+90,Home:0,End:359})[e.key];
@@ -296,7 +309,7 @@
     e.preventDefault();rest();angle=norm(a);draw();
   });
   window.addEventListener('keydown',e=>{
-    if (e.target.closest?.('aside, input, select, textarea, [contenteditable]')) return;
+    if (e.target.closest?.('.dialkit-root, .dialkit-version-overlay, input, select, textarea, [contenteditable]')) return;
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return;
     if (legacy && /^[1-5]$/.test(e.key)) location.hash=versions[Number(e.key)-1].hash;
     if (e.code==='Space' && !e.target.closest?.('button,a,input,select,textarea')) {
@@ -305,6 +318,9 @@
   });
   window.addEventListener('hashchange',select);
   if (studio) {
+    studio.rotate = on => { if(on !== (mode==='spin'))toggle() };
+    studio.goto = goto;
+    studio.setFast = on => {fast=on;displayPeriod()};
     studio.apply = draft => {
       position(target.querySelector('.art'),draft.framing);
       if(!draft.motion) return;
@@ -313,7 +329,6 @@
         rest();angle=draft.motion.start;draw();
       }
       Object.assign(motionSettings,draft.motion);
-      period=motionSettings.period*1000;
       displayPeriod();
     };
   }

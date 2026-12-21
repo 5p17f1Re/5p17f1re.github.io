@@ -38,6 +38,7 @@ function validate(settings,base){
     if(!base[key])continue;
     valid[key]={};
     for(const [name,[label,min,max]] of Object.entries(fields)){
+      if(!Object.hasOwn(base[key],name))continue;
       const n=settings[key]?.[name];
       if(!Number.isFinite(n)||n<min||n>max)throw Error('Проверьте значение «'+label+'»');
       valid[key][name]=n;

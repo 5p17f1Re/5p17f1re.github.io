@@ -17,41 +17,24 @@ header{height:64px;position:relative;justify-content:space-between;font:12px/16p
 .profile{margin-right:20px}
 .collections{height:128px;border-bottom:1px solid;overflow:auto hidden;scrollbar-width:none;background:#eeeeecce url("assets/grain.png") repeat;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
 .collections::-webkit-scrollbar{display:none}
-.rail{display:flex;position:relative;width:900px;height:127px;margin:auto}
-.rail a{height:100%;position:relative;flex:none;display:block;user-select:none;-webkit-user-drag:none}
+.rail{display:flex;position:relative;width:min(600px,100%);height:127px;margin:auto}
+.rail a{width:25%;height:100%;position:relative;flex:none;display:block;user-select:none;-webkit-user-drag:none}
 .rail img,.rail canvas,.rail span,.rail .crop{position:absolute;pointer-events:none}
-.rail a:not(.lollipops) .art:not(.turntable) img{filter:grayscale(1)}
-.rail span{left:50%;top:60.23px;transform:translateX(-50%);white-space:nowrap;text-transform:uppercase;font:16px/16px Arial,sans-serif;letter-spacing:.1em;z-index:2}
-.hearts{width:150px}.hearts img{width:74px;height:120px;left:43px;top:5px}
-.hearts span{left:79.5px;top:57px}
-.encyclopedia{width:150px}
-.encyclopedia span{left:75.3px}
-.encyclopedia img,.friends img{width:69.086px;height:142.791px;top:-9.179px;left:75.71px;transform:translateX(-50%) rotate(12.483deg) skewX(.15deg)}
-.beads{width:150px}
-.beads img{width:125.024px;height:125.693px;top:2.14px;left:11.95px}
-.lollipops{width:148px}
-.lollipops span{left:77.2px}
-.lollipops img,.lollipops canvas{width:104px;height:128px;top:0;left:var(--offset,25.2px)}
-.base{width:140px}
-.base span{left:70.79px}
-.crop{width:153.606px;height:179.201px;left:-12.137px;top:-4.105px;overflow:hidden;transform:rotate(135deg)}
-.crop img{height:191.41%;width:114.58%;bottom:0;right:0}
-.friends{width:162px}
-.friends img{left:83.4px}
-.friends span{left:83.5px}
+.rail span{left:50%;top:56px;transform:translateX(-50%);white-space:nowrap;text-transform:uppercase;font:14px/16px Arial,sans-serif;letter-spacing:.075em;z-index:2}
+.lollipops img,.lollipops canvas{width:104px;height:128px;top:0;left:var(--offset)}
 .rail a:focus-visible{outline-offset:-5px}
 /* The header and the 128 px collection rail keep their original dimensions. */
 .rail span svg{display:block}
-.rail a:not(.lollipops):hover span{box-shadow:0 1px}
-.rail .lollipops{--offset:25.2px}
-.rail .lollipops[data-version="01"]{--offset:18.4px}
+.rail .lollipops{--offset:calc(50% - 52px)}
+.rail .lollipops[data-version="01"]{--offset:calc(50% - 58.8px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%);margin:0}
 main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:404px;height:calc(100vh - 192px);height:calc(100svh - 192px)}
 .view{display:flex;align-items:flex-start;justify-content:center;min-height:0;min-width:0}
-.view:has(.scene[data-version="05"]){align-items:center;overflow:clip}
+.view:has(.scene[data-version="05"]:not([data-object="echo"])){align-items:center;overflow:clip}
 .scene{height:100%;max-height:min(107vw,930px);aspect-ratio:6/7;position:relative;cursor:grab;user-select:none;touch-action:pan-y;flex:none}
 /* On tall screens continue the metal down to the crop without moving the sphere. */
 .scene[data-object="lollipops"][data-version="05"]::before{content:"";position:absolute;top:calc(100% - 1px);left:0;width:100%;height:50vh;background:url("assets/lollipops/pin.png") center top/100% 1px repeat-y;pointer-events:none}
+.scene[data-object="hearts"]{touch-action:pan-x}
 .scene:active{cursor:grabbing}
 .scene img,.scene canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px max(12px,env(safe-area-inset-bottom));border-top:1px solid #111;font-size:15px;letter-spacing:-.02em}
@@ -104,6 +87,10 @@ footer a,footer button{min-height:44px}
   .colors a{flex:1 1 0;max-width:41px}
 }
 @media(max-width:600px){
+  .rail a{overflow:clip}
+  .rail span{font-size:clamp(11px,3.55vw,14px)}
+  .rail span svg{max-width:22vw}
+  .rail .art{width:104px;left:calc(50% - 52px)}
   .brand{margin-left:-12px}
   .tools{gap:0;padding-right:4px}
   .tools a:first-of-type + a{display:none}
@@ -127,7 +114,7 @@ footer a,footer button{min-height:44px}
   .colors a{width:36px}
   .play{min-width:72px}
 }
-@media(prefers-reduced-motion:reduce){.lollipops:hover span{box-shadow:0 1px}}
+@media(prefers-reduced-motion:reduce){.rail a:hover span{box-shadow:0 1px}}
 
 /* Each object's coordinate system stays independent from its label and hit area. */
 .art{position:absolute;inset:0;pointer-events:none}
@@ -142,3 +129,13 @@ footer a,footer button{min-height:44px}
   background:url("assets/lollipops/pin.png") center top/100% 1px repeat-y;
   clip-path:inset(0 44.1%);pointer-events:none;
 }
+/* Keep both engravings legible as the heart flips behind the title. */
+@media(prefers-reduced-motion:no-preference){
+  .rail .hearts span{transition:opacity 140ms ease-out}
+  .rail .hearts[data-turning] span{opacity:0}
+}
+@media(max-width:419px){
+  .rail .art{scale:.88}
+  .rail .echo .art{transform-origin:center top}
+}
+@media(max-width:359px){.rail .art{scale:.77}}
