@@ -1,6 +1,7 @@
 import {createDialKit,createDialRoot} from 'dialkit/vanilla';
 import {makeRenderer} from './renderer.js';
 import {forms,geometry,readForms,assignForms} from './forms.js';
+import {menuVersion,registerVersions,setupStrip} from './strip.js';
 
 const variants={'01':'01 Целиком','02':'02 Серебро','03':'03 Белый','04':'04 Цитрин','05':'05 Блики'};
 const colours={white:'Белый',rose:'Розовый',amber:'Янтарный',yellow:'Жёлтый',mint:'Зелёный'};
@@ -12,7 +13,15 @@ export function createCollection(names,drafts,sections){
   const initial=structuredClone(drafts);
   const local=document.body.hasAttribute('data-workshop');
   const ids=Object.keys(names);
-  const choices=readForms(),shapes=assignForms(choices);
+  let layout=menuVersion(),setLayout,activeVersion;
+  const choices=readForms();
+  if(layout!=='v1'&&!new URLSearchParams(location.search).has('beads'))choices.beads='ring';
+  const saved={
+    v1:{beads:'tube',extra:48},
+    v2:{beads:'ring',extra:80},
+    gray:{beads:'ring',extra:80}
+  };
+  const shapes=assignForms(choices);
   const requested={...choices};
   const rail=document.querySelector('.collections');
   const growth='Прибавка при наведении, px';
@@ -22,6 +31,21 @@ export function createCollection(names,drafts,sections){
   function resize(value){
     extra=value;
     rail.style.setProperty('--grow',value+'px');
+  }
+  function switchLayout(next){
+    saved[layout]={beads:requested.beads,extra};
+    layout=next;
+    const state=saved[layout];
+    resize(state.extra);
+    setLayout(layout);
+    const url=new URL(location.href);
+    url.searchParams.set('menu',layout);
+    url.searchParams.set('beads',state.beads);
+    history.replaceState(null,'',url);
+    if(page.render)changeShape('beads',state.beads);
+    else requested.beads=state.beads;
+    redraw();
+    refresh();
   }
   function randomAngle(key){
     // Avoid unreadable edge-on starts. The heart can show either inscription.
@@ -96,7 +120,8 @@ export function createCollection(names,drafts,sections){
       spec.Beads=select(requested.beads,forms.beads);
       spec.Echo=select(requested.echo,forms.echo);
     }
-    spec[growth]=[extra,0,96,4];
+    // Keep the registered default stable when updating object-specific fields.
+    spec[growth]=[48,0,96,4];
     spec['Случайные углы']=random;
     spec.shuffle=action('Новые ракурсы');
     spec.Украшение=select(id,names);
@@ -173,6 +198,8 @@ export function createCollection(names,drafts,sections){
 
   function change(values){
     if(syncing)return;
+    const next=activeVersion();
+    if(next!==layout){switchLayout(next);return}
     if(values[growth]!==extra)resize(values[growth]);
     if(values['Случайные углы']!==random){
       random=values['Случайные углы'];
@@ -216,7 +243,11 @@ export function createCollection(names,drafts,sections){
   }
 
   function connect(){
-    panel=createDialKit('Меню',controls(),{id:'avgvst-collection',onAction});
+    setLayout=setupStrip(rail,drivers);
+    setLayout(layout);
+    panel=createDialKit('Меню',controls(),{id:'avgvst-collection',persist:false,onAction});
+    activeVersion=registerVersions(panel,layout,growth);
+    resize(saved[layout].extra);
     createDialRoot({mode:'popover',position:'bottom-right',defaultOpen:false,theme:'light'});
     panel.subscribe(change,false);
     window.addEventListener('hashchange',()=>{
@@ -231,7 +262,6 @@ export function createCollection(names,drafts,sections){
       if(e.code==='Space'){e.preventDefault();driver().rotate(!flags[id].playing)}
     });
     if(local)window.addEventListener('storage',e=>{if(e.key==='avgvst-menu-updated')location.reload()});
-    resize(extra);
     if(window.menuModels||location.protocol!=='file:')enable3D();
     else onLost();
   }
@@ -241,6 +271,7 @@ export function createCollection(names,drafts,sections){
   }
   function onLost(){
     page.render=null;
+    rail.dataset.fallback='';
     for(const key in shapes)document.querySelector('.rail .'+key).removeAttribute('data-shape');
     shuffle();
     redraw();
@@ -250,8 +281,9 @@ export function createCollection(names,drafts,sections){
       drawModel=await makeRenderer(ids,null,null,{base:'three/',onLost,shapes});
       page.render=(key,angle,ctx,colour)=>{
         if(key==='lollipops'&&colour!==drafts[key].color)return false;
-        return drawModel(key,angle,drafts[key],ctx,true);
+        return drawModel(key,angle,drafts[key],ctx,true,layout==='v2');
       };
+      if(requested.beads!==choices.beads)changeShape('beads',requested.beads);
       shuffle();
       redraw();
     }catch(error){

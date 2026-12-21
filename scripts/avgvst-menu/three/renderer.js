@@ -61,10 +61,11 @@ async function model(id, loader){
   return {scene,parts,small:camera(id,true),big:camera(id,false)};
 }
 
-function poseModel(m,key,deg,draft){
+function poseModel(m,key,deg,draft,dark){
   const angle=MathUtils.degToRad(deg);
   if(key!=='beads-tube')m.scene.rotation[key==='hearts'?'x':'y']=angle;
   for(const {mesh,name} of m.parts){
+    mesh.material.uniforms.darkStudio.value=dark;
     if(name==='Glass')updateGlass(mesh.material,draft,angle);
     else {
       updateMetal(mesh.material,draft);
@@ -140,12 +141,12 @@ export async function makeRenderer(ids,hero,selected,{base='',onLost,shapes={}}=
     });
     gpu.domElement.addEventListener('webglcontextrestored',()=>location.reload());
   }
-  function draw(key,deg,draft,ctx,moving){
+  function draw(key,deg,draft,ctx,moving,dark=false){
     if(failed)return false;
     const shape=shapes[key]||key;
     const m=models.get(shape);
     if(!m)return false;
-    poseModel(m,shape,deg,draft);
+    poseModel(m,shape,deg,draft,dark);
     rail.render(m.scene,m.small);
     ctx.globalCompositeOperation='copy';
     ctx.drawImage(rail.domElement,0,0,ctx.canvas.width,ctx.canvas.height);

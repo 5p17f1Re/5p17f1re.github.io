@@ -27,6 +27,7 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   varying vec3 vSurface, vLocal, vNormal;
   uniform vec3 uPalette[7];
+  uniform bool darkStudio;
   uniform vec4 uBox;      // position, power, size
   uniform vec4 uFinish;   // rim, transparency, frost, saturation
   uniform vec2 uPin;      // radius, top
@@ -173,6 +174,18 @@ const fragmentShader = /* glsl */ `
     vec3 colour = mix(uPalette[i],uPalette[i+1],t-float(i));
     float grey = dot(colour,vec3(.2126,.7152,.0722));
     colour = mix(vec3(grey),colour,uFinish.w);
+    if(darkStudio){
+      // Light reaches the back of the glass from two vertical cards.
+      // The centre transmits the dark backdrop. The etched band diffuses it.
+      float transmitted=bell((wall.x+.51-.12*wall.y)/.18)*bell((wall.y-.16)/.68)
+                       +.82*bell((wall.x-.69+.19*wall.y)/.105);
+      float fresnel=pow(1.-clamp(-dot(incident,n),0.,1.),3.);
+      float reflected=bell((bounce.x+.39-.19*bounce.y)/.24)*bell((bounce.y-.52)/.38)
+                    +.71*bell((bounce.x-.73+.09*bounce.y)/.073)*bell(bounce.y/.65);
+      float falloff=.125+.14*band+.08*cloud+.08*base+.18*pin;
+      colour*=max(.05,falloff+uBox.z*(.33*transmitted+.17*caustic));
+      white=.55*white+uBox.z*(.57*reflected+.62*fresnel*uFinish.x);
+    }
     colour = mix(colour,vec3(1.0),clamp(white,0.0,1.0));
     // Preserve the very light edge of the frosted glass on either background.
     float grazing = max(0.0,-dot(incident,normalize(vNormal)));
@@ -188,6 +201,7 @@ export function glassMaterial() {
     vertexShader,
     fragmentShader,
     uniforms: {
+      darkStudio: {value: false},
       uPalette: {value: colours.yellow},
       uSpin: {value: new Vector2(1, 0)},
       uBox: {value: new Vector4(0, 0, 1, 1)},

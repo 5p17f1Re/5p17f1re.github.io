@@ -8,6 +8,8 @@ module.exports=function inspection(){
   const source=fs.readFileSync(path.join(page,'index.html'),'utf8');
   const view=fs.readFileSync(path.join(__dirname,'inspection.html'),'utf8');
   return source.replace('<body class="collection">','<body>')
+    .replace(/    <button class="collection-toggle"[\s\S]*?<\/button>\n/,'')
+    .replace('<div class="rail" id="collection-links">','<div class="rail">')
     .replace('  <link rel="stylesheet" href="three/dist/demo.css">','')
     .replace('  <script src="three/dist/demo.js"></script>','')
     .replace(/  <main class="beads-intro"[\s\S]*?<\/main>\n/,()=>view);

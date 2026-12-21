@@ -32,6 +32,7 @@ const fragmentShader = `
   varying vec3 vNormal, vPosition, vLocal;
   varying float g;
   uniform vec2 offsetLight;
+  uniform bool darkStudio;
   uniform float power, size, rim, frost;
   float sq(float x){return x*x;}
   float sat(float x){return clamp(x,0.,1.);}
@@ -149,7 +150,30 @@ const fragmentShader = `
       t+=power*26.*softbox-32.*shade+7.*height;
       if(t>230.)t=230.+24.*(1.-exp((230.-t)/24.));
     #endif
-    t=clamp(t,25.,254.);
+    if(darkStudio){
+      // Black cyclorama, a high left key, a narrow return on the right
+      // and two strip lights behind the object at grazing angles.
+      vec2 dir=r.xy-vec2(.31,.25)*offsetLight;
+      float panel=glow((dir.x+.32-.21*dir.y)/(.46*s))*glow((dir.y-.43)/(.61*s));
+      float line=glow((dir.x-.74+.13*dir.y)/(.086*s))*glow((dir.y+.08)/.82);
+      float contour=glow((facing-.23)/(.115*s))*(.45+.55*abs(n.x));
+      float overhead=glow((dir.y-.84-.08*dir.x)/(.13*s))*glow((dir.x+.14)/.82);
+      float back=glow((r.z+.52+.1*dir.y)/(.138*s))*smoothstep(.15,.83,abs(dir.x));
+      float luminance=sat(t/255.);
+      float lighting=panel*121.+line*159.+overhead*96.+rim*(contour*127.+back*109.);
+      #ifdef LETTERS
+        t=12.+.46*t;
+      #else
+        // Retain occlusion in grooves and the fine satin finish inside Beads.
+        t=10.+luminance*36.+64.*sq(sq(luminance))
+          +power*lighting*(.34+.66*luminance)*(.83+.17*r.z);
+        #ifdef SLEEVE
+          t=.66*t+grain;
+        #endif
+        if(t>219.)t=219.+35.*(1.-exp((219.-t)/35.));
+      #endif
+    }
+    t=clamp(t,darkStudio?8.:25.,254.);
     gl_FragColor=vec4((vec3(t)+tint*(1.-sq(t/255.)))/255.,1.);
   }
 `;
@@ -161,7 +185,7 @@ export function metalMaterial(name,grooved){
   return new ShaderMaterial({
     vertexShader,fragmentShader,defines,
     ...(letters?{side:DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}:{}),
-    uniforms:{power:{value:1},size:{value:1},rim:{value:1},frost:{value:.25},offsetLight:{value:new Vector2()}}
+    uniforms:{darkStudio:{value:false},power:{value:1},size:{value:1},rim:{value:1},frost:{value:.25},offsetLight:{value:new Vector2()}}
   });
 }
 export function updateMetal(material,settings){

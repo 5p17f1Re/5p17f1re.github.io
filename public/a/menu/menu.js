@@ -102,7 +102,7 @@
   let active, lastColor = defaultColor, choice = 0;
   let mode = 'idle', pointer = false, inspecting = false, focus = false, dragging = null;
   let angle = motionSettings.start, period = motionSettings.period*1000, velocity = 0, motion = null, frame = 0, previous = 0;
-  let tickOnLoad = false, due = 0, dragPending = false, fast = false;
+  let tickOnLoad = false, due = 0, dragPending = false, fast = false, ambient = false;
 
   function image(url) {
     const img = new Image();
@@ -397,8 +397,8 @@
     }
     const dt = Math.min(50, Math.max(0, now-previous));
     previous = now;
-    if (mode === 'hover' || mode === 'spin') {
-      const target = 360/period;
+    if (mode === 'hover' || mode === 'spin' || mode === 'ambient') {
+      const target = 360/period/(mode==='ambient'?3:1);
       const tau = mode === 'spin' ? 0 : motionSettings.inertia;
       // Integrate the ramp over dt so 60 Hz and 120 Hz reach the same phase.
       const speed = tau ? target+(velocity-target)*Math.exp(-dt/tau) : target;
@@ -420,7 +420,7 @@
       } else {
         angle = t===1 ? motion.to : norm(from+motion.delta*t*t*(3-2*t));
       }
-      if (t >= 1) {rest();draw();return}
+      if (t >= 1) {rest();draw();if(ambient)sync();return}
     }
     draw();
     frame = requestAnimationFrame(tick);
@@ -447,10 +447,13 @@
   function sync() {
     title();
     if (dragging || mode==='spin') return;
-    if ((pointer || inspecting || focus) && !reduce.matches && !document.hidden) {
+    if (ambient && !reduce.matches && !document.hidden) {
+      if(mode!=='ambient')start('ambient');
+    } else if ((pointer || inspecting || focus) && !reduce.matches && !document.hidden) {
       if(mode==='front')velocity=0;
       if (mode!=='hover') start('hover');
-    } else if (mode==='hover') {if(flip)front();else coast()}
+    } else if (mode==='ambient')rest();
+    else if (mode==='hover') {if(flip)front();else coast()}
   }
   const leave=()=>{pointer=false;sync()};
   link.addEventListener('pointerleave',leave);
@@ -478,9 +481,14 @@
     Object.assign(motionSettings,draft.motion);
     if(!motionSettings.pull)stopSwing();
     displayPeriod();
-    if(changeStart){rest();angle=draft.motion.start;draw()}
+    if(changeStart){rest();angle=draft.motion.start;draw();if(ambient)sync()}
   }
   const controls={
+    ambient(on){
+      ambient=on;
+      if(on)pointer=focus=false;
+      sync();
+    },
     rotate(on){if(on!==(mode==='spin'))toggle()},
     goto,
     setFast(on){fast=on;displayPeriod()},
