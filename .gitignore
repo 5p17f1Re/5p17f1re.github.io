@@ -47,3 +47,8 @@ publisher-worker/.dev.vars
 *.mobileprovision
 npm-debug.log*
 pnpm-debug.log*
+
+# Local AVGVST exports. The site and editable sources live in public/a/menu and scripts/avgvst-menu.
+/AVGVST-Menu.html
+/preview/AVGVST-Menu.png
+/preview/AVGVST-Menu.mp4

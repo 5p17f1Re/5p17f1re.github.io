@@ -1,0 +1,15 @@
+{
+  "name": "Студийный свет",
+  "light": {
+    "power": 100,
+    "size": 100,
+    "lightX": 0,
+    "lightY": 0,
+    "rim": 100
+  },
+  "material": {
+    "transparency": 85,
+    "frost": 25,
+    "saturation": 100
+  }
+}

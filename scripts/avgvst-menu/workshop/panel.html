@@ -1,0 +1,26 @@
+<aside class="studio-panel" aria-label="Настройки объекта">
+  <div class="studio-title">
+    <strong id="object-name"></strong>
+    <button id="reset-object" type="button" disabled>Сбросить</button>
+  </div>
+  <div class="inspector">
+    <div id="looks">
+      <label for="look">Свет и материал</label>
+      <div class="preset-row">
+        <select id="look" aria-label="Пресет света и материала"></select>
+        <button id="new-look" title="Сохранить новый пресет" aria-label="Сохранить новый пресет" type="button">+</button>
+      </div>
+      <form id="preset-form" hidden>
+        <input aria-label="Название пресета" placeholder="Название пресета" required maxlength="48">
+        <button type="submit">Добавить</button>
+        <button type="button" aria-label="Отменить" id="cancel-preset">×</button>
+      </form>
+    </div>
+    <div class="dialkit-root" data-theme="light" id="controls"></div>
+    <p id="archive-note" hidden>Этот вариант сохранён для сравнения. Чтобы настроить стекло, откройте <a href="#05-yellow">05 Блики</a>.</p>
+  </div>
+  <div class="studio-actions">
+    <output id="result" aria-live="polite"></output>
+    <button type="button" id="save-object" disabled>Сохранить в меню</button>
+  </div>
+</aside>

@@ -1,0 +1,15 @@
+{
+  "name": "Рассеянный свет",
+  "light": {
+    "power": 78,
+    "size": 155,
+    "lightX": -18,
+    "lightY": 0,
+    "rim": 62
+  },
+  "material": {
+    "transparency": 64,
+    "frost": 62,
+    "saturation": 100
+  }
+}
