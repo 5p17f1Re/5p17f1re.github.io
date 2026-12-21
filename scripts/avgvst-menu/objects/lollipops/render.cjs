@@ -3,9 +3,10 @@ const sharp=require('sharp');
 const {temporary,compile,raw,read,atlas}=require('../../shared/render.cjs');
 const {tint,soften,palettes}=require('./material.cjs');
 const model=path.join(__dirname,'model.cpp');
+const profile=path.join(__dirname,'profile.bin');
 
 function params({light:l,model:m,material:g}){
-  return [m.shaft/100,(m.depth-100)/100,l.power/100,l.size/100,l.lightX*.008,l.lightY*.004,l.rim/100,g.transparency/100,g.frost/100];
+  return [m.shaft/100,(m.depth-100)/100,l.power/100,l.size/100,l.lightX*.008,l.lightY*.004,l.rim/100,g.transparency/100,g.frost/100,profile];
 }
 exports.previewRenderer=async cache=>{
   const render=await compile(model,cache);
@@ -16,7 +17,7 @@ exports.previewRenderer=async cache=>{
     return sharp(tint(data,settings.color,settings.material.saturation),{raw:raw(w,h)}).png().toBuffer();
   });
 };
-exports.sources=[__filename,model,require.resolve('./material.cjs'),require.resolve('../../shared/render.cjs')];
+exports.sources=[__filename,model,profile,require.resolve('../../shared/camera.h'),require.resolve('./material.cjs'),require.resolve('../../shared/render.cjs')];
 exports.render=async (target,settings,progress)=>temporary(async dir=>{
   const render=await compile(model,dir);
   const keys=Object.keys(palettes);

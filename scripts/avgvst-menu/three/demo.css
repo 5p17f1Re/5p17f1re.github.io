@@ -1,0 +1,64 @@
+.view{position:relative}
+.rail a[aria-current]::after{content:'';position:absolute;bottom:0;left:calc(50% - 14px);width:28px;height:2px;background:black}
+.meter{position:absolute;left:24px;top:21px;z-index:2;max-width:245px;font:14px/20px Arial,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.engines,.readout,.selected{display:flex;align-items:center;gap:16px}
+.engines a{padding:3px 0;color:#777}
+.engines [aria-current]{color:#111;box-shadow:0 1px}
+.readout{gap:9px;margin:17px 0 3px}
+.timing,.notice,.original{color:#696969}
+.scores,.notice,.timing{font-size:12px}
+.notice[data-error]{color:#8f2f28}
+.measure{font-size:inherit;min-height:32px;letter-spacing:inherit;padding:0;text-decoration:underline;text-underline-offset:3px;margin-bottom:6px}
+.measure:disabled{opacity:.45}
+.selected .name{text-transform:uppercase;letter-spacing:.065em;font-size:13px}
+.original{font-size:14px;display:flex;align-items:center}
+body:has(.dialkit-root) footer{padding-right:86px}
+footer .motion{grid-column:3}
+footer .versions[hidden],footer .colors[hidden]{display:none}
+@media(min-width:931px){
+  footer{display:grid;grid-template-columns:1fr auto 1fr}
+  footer .motion{justify-self:end}
+}
+@media(max-width:930px){
+  footer .motion{grid-column:auto}
+  .selected{grid-column:1/-1}
+  .meter{top:12px;left:12px}
+}
+@media(max-width:740px){
+  .meter{display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;right:12px;max-width:none;top:4px}
+  .engines,.readout{gap:10px}
+  .readout,.measure{margin:0}
+  .measure{margin-left:auto}
+  .scores,.notice{display:flex;gap:10px;font-size:11px;width:100%;line-height:14px}
+  .timing{display:none}
+  .view{padding-top:62px}
+  footer{display:flex;flex-wrap:wrap;align-content:center;justify-content:space-between;gap:0}
+  .motion{order:3;justify-content:space-between;flex:1}
+  .selected{display:none}
+  .colors:not([hidden]){flex:1 0 100%;justify-content:center}
+  .presets button{min-width:32px;font-size:12px}
+  .play{min-width:71px}
+  body:has(.dialkit-root) footer{padding-right:63px}
+  footer .colors a{height:36px;min-height:36px}
+  .scene{max-height:min(104vw,100%)}
+}
+
+.measuring .dialkit-root{pointer-events:none}
+.measuring .rail a span{opacity:0}
+.engines a[aria-current]{cursor:default}
+@media(min-width:741px) and (max-width:1079px){
+  .view{padding-top:70px}
+  .meter{top:10px;display:grid;grid-template-columns:auto auto auto;gap:0 16px;max-width:none;align-items:center}
+  .measure,.readout{margin:0}
+  .scores,.notice{display:flex;gap:16px;grid-column:1/-1}
+  .scene{max-height:min(100%,90vw)}
+}
+
+/* Stretch only the last row of metal, preserving the centred glass. */
+body[data-engine=three] .scene[data-object=lollipops] .swing::before{display:none}
+.scene canvas.extension{position:absolute;inset:auto 0 auto;top:calc(100% - 1px);width:100%;height:100vh;object-fit:fill}
+
+body:not(.collection) .rail [data-shape="beads-tube"] .art>:is(img,canvas){
+  width:100%;height:auto;left:0;top:50%;translate:0 -50%;
+  mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent);
+}

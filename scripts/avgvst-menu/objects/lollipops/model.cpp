@@ -1,10 +1,13 @@
-// Orthographic ray tracer. Unit radius = 6 mm. Y is the pin's axis.
+// Perspective ray tracer. Unit radius = 6 mm. Y is the pin's axis.
 // All texture coordinates are sampled after the inverse Y rotation.
+#include "../../shared/camera.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstdint>
+#include <fstream>
 #include <thread>
 #include <vector>
 #include <string>
@@ -34,11 +37,64 @@ V transmit(V d,V n,double ratio,double& f){
  f=.5*(sq((ratio*c-b)/(ratio*c+b))+sq((c-ratio*b)/(c+ratio*b)));
  return d*ratio+n*(ratio*c-b);
 }
-// r^2 + y^2 = 1 + profile(y). Shallow change of curvature in a single
-// dielectric surface; no intersecting ring, metallic rim, or separate belt.
+// The Blender mesh defines r² at each latitude. Interpolate deviations
+// from a unit sphere so a spherical cap stays spherical at all resolutions.
+struct Section {double h,delta,slope,inv,b,c,d;};
+vector<Section> sections;
+int lowerBound[2049];
+double minY=1,maxY=-1,maxDelta=0;
+bool loadProfile(const char *file){
+ ifstream input(file,ios::binary);
+ char magic[4];
+ uint32_t count;
+ if(!input.read(magic,4)||string(magic,4)!="AVP1"||
+    !input.read(reinterpret_cast<char*>(&count),4)||count<3||count>100000)return false;
+ sections.resize(count);
+ double previous=-2;
+ for(auto &s:sections){
+   double pair[2];
+   if(!input.read(reinterpret_cast<char*>(pair),sizeof pair))return false;
+   s.h=pair[0];
+   if(!(s.h>previous && s.h<=1 && pair[1]>=0 && pair[1]<=4))return false;
+   previous=s.h;
+   s.delta=pair[1]+sq(s.h)-1;
+   // Remove float32 vertex noise on the untouched spherical caps.
+   if(abs(s.delta)<1e-6)s.delta=0;
+   maxDelta=max(maxDelta,s.delta);
+ }
+ if(sections.front().h!=-1||sections.back().h!=1)return false;
+ // Weighted secants for non-uniform cubic Hermite interpolation.
+ for(int i=1;i<int(count)-1;i++){
+   auto &s=sections[i],&l=sections[i-1],&r=sections[i+1];
+   double a=s.h-l.h,b=r.h-s.h;
+   s.slope=((s.delta-l.delta)*(b/a)+(r.delta-s.delta)*(a/b))/(a+b);
+ }
+ for(int i=0;i<int(count)-1;i++){
+   auto &s=sections[i],&r=sections[i+1];
+   double width=r.h-s.h,diff=r.delta-s.delta;
+   s.inv=1/width;
+   s.b=s.slope*width;
+   s.c=3*diff-2*s.b-width*r.slope;
+   s.d=s.b+width*r.slope-2*diff;
+   if(s.delta||r.delta||s.slope||r.slope){
+     minY=min(minY,s.h);
+     maxY=max(maxY,r.h);
+   }
+ }
+ // Narrow the search to one or two intervals per ray sample.
+ for(int i=0,j=0;i<=2048;i++){
+   while(j<int(count)-2&&sections[j+1].h<=i/1024.-1)j++;
+   lowerBound[i]=j;
+ }
+ return true;
+}
 double profile(double h){
- const double y=abs(h);
- return (.017+.053*sq(y/.28))*smooth(.32,.259,y)-.009*bell((y-.322)/.013)*smooth(.364,.333,y);
+ if(h<=minY||h>=maxY)return 0;
+ int i=lowerBound[int((h+1)*1024)];
+ while(sections[i+1].h<=h)i++;
+ const auto &s=sections[i];
+ double t=(h-s.h)*s.inv;
+ return s.delta+t*(s.b+t*(s.c+t*s.d));
 }
 V normal(V p){
  const double derivative=(profile(p.y+.00015)-profile(p.y-.00015))/.0003;
@@ -47,7 +103,7 @@ V normal(V p){
 const V eye{0,sin(pitch),cos(pitch)},up{0,cos(pitch),-sin(pitch)};
 double crossGlass(V p,V d,bool inside){
  const double q=-dot(p,d),base=q*q+1-dot(p,p),sign=inside?1.:-1.;
- if(base<-.079)return 1e5;
+ if(base<-(maxDelta+.001))return 1e5;
  double t=q+sign*sqrt(max(0.,base));
  for(int i=0;i<6;i++){
    double a=base+profile(p.y+t*d.y);
@@ -132,8 +188,8 @@ struct Pixel {
 };
 V blend(V a,V b,double k){return a*(1-k)+b*k;}
 double softCap(double v){return v<246?max(0.,v):246+9*(1-exp((246-v)/13));}
-Pixel trace(double u,double v,const Spin &spin){
- V o=V{u,0,0}+up*v+eye*3,d=eye*(-1);
+Pixel trace(double u,double v,double distance,const Spin &spin){
+ const V o=eye*distance,d=unit(V{u,0,0}+up*v-o);
  double t=crossGlass(o,d,false);
  Metal m=crossPin(o,d);
  if(m.t<t)return {silver(m.n,o+d*m.t,spin),1};
@@ -274,26 +330,29 @@ Pixel trace(double u,double v,const Spin &spin){
  return {V{clamp(light,0.,255.),255.*sat(white),0.},1};
 }
 int main(int argc,char** argv){
- if(argc<7)return 1;
+ if(argc<18||!loadProfile(argv[17])){
+   fprintf(stderr,"Missing or invalid Blender profile.bin for Lollipops\n");
+   return 1;
+ }
  int w=atoi(argv[1]),h=atoi(argv[2]),aa=atoi(argv[3]),count=atoi(argv[4]);
  bool nav=atoi(argv[5]);string dir=argv[6];
- if(argc>=17){
-   pin=atof(argv[8]);tip=atof(argv[9]);
-   power=atof(argv[10]);sizeFactor=atof(argv[11]);
-   lightX=atof(argv[12]);lightY=atof(argv[13]);rim=atof(argv[14]);
-   transparency=atof(argv[15]);matte=atof(argv[16]);
- }
+ pin=atof(argv[8]);tip=atof(argv[9]);
+ power=atof(argv[10]);sizeFactor=atof(argv[11]);
+ lightX=atof(argv[12]);lightY=atof(argv[13]);rim=atof(argv[14]);
+ transparency=atof(argv[15]);matte=atof(argv[16]);
  atomic<int> next{0};
- const double R=nav?w*92.4/208:w*.45, cy=h*.5;
+ // Preserve the apparent radius of a unit sphere at the tangent rays.
+ const double radius=nav?w*92.4/208:w*.45, cy=h*.5;
+ const double focal=camera85::focalPixels(w,h), distance=hypot(1.,focal/radius), R=focal/distance;
  auto worker=[&](){
    vector<unsigned char> data(4*w*h);
    while(true){
      int k=next.fetch_add(1);if(k>=count)break;
-     Spin spin((argc>7?atof(argv[7]):0)+k*2*pi/count);
+     Spin spin(atof(argv[7])+k*2*pi/count);
      for(int y=0;y<h;y++)for(int x=0;x<w;x++){
        V sum{}; double a=0;
        for(int j=0;j<aa;j++)for(int i=0;i<aa;i++){
-         Pixel r=trace((x+(i+.5)/aa-w*.5)/R,(cy-y-(j+.5)/aa)/R,spin);
+         Pixel r=trace((x+(i+.5)/aa-w*.5)/R,(cy-y-(j+.5)/aa)/R,distance,spin);
          sum=sum+r.c;a+=r.alpha;
        }
        V c=a>0?sum*(1./a):V{};

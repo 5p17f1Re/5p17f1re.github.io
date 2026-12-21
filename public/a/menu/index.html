@@ -7,8 +7,9 @@
   <title>AVGVST — Меню коллекций</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="menu.css">
+  <link rel="stylesheet" href="three/dist/demo.css">
 </head>
-<body>
+<body class="collection">
   <header>
     <a class="brand" href="https://jewelry-in-august.com/"><img src="assets/avgvst.svg" alt="AVGVST" width="154" height="64"></a>
     <nav aria-label="Основная навигация" class="site">
@@ -20,75 +21,52 @@
     </nav>
     <nav aria-label="Профиль и покупки" class="tools">
       <a class="profile" href="https://jewelry-in-august.com/profile/">Личный кабинет</a>
-      <a href="https://jewelry-in-august.com/search-del/"><img src="assets/search.svg" width="40" height="40" alt="Поиск"></a>
-      <a href="https://jewelry-in-august.com/favorities/ukrasheniya/"><img src="assets/fav.svg" width="40" height="40" alt="Избранное"></a>
-      <a href="https://jewelry-in-august.com/cart/"><img src="assets/cart.svg" width="40" height="32" alt="Корзина"></a>
+      <a href="https://jewelry-in-august.com/search-del/"><img src="assets/search.svg" alt="Поиск"></a>
+      <a href="https://jewelry-in-august.com/favorities/ukrasheniya/"><img src="assets/fav.svg" alt="Избранное"></a>
+      <a href="https://jewelry-in-august.com/cart/"><img src="assets/cart.svg" alt="Корзина"></a>
     </nav>
   </header>
   <nav class="collections" aria-label="Постоянные коллекции">
     <div class="rail">
-      <a data-object="hearts" class="hearts" href="https://jewelry-in-august.com/collections/heart-of-avgvst.html">
-        <div class="art turntable"><img src="assets/hearts/default/icon.png" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div><span aria-label="Hearts" role="img"><svg aria-hidden="true" width="63" height="16" viewBox="0 0 63 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M0.724063 2.6H2.08406V7.16H7.68406V2.6H9.04406V13H7.68406V8.2H2.08406V13H0.724063V2.6ZM11.7616 13V2.6H19.4416V3.64H13.1216V7.16H18.3216V8.2H13.1216V11.96H19.4416V13H11.7616ZM21.5222 13L25.5222 2.6H27.1222L31.1222 13H29.6822L28.6422 10.2H24.0022L22.9622 13H21.5222ZM24.3862 9.16H28.2582L26.3222 3.944L24.3862 9.16ZM33.3678 2.6H38.0078C40.1678 2.6 41.5278 3.4 41.5278 5.24C41.5278 7.24 39.4478 7.72 39.4478 7.72V7.8C39.4478 7.8 41.2078 7.96 41.2078 10.12V11.4C41.2078 12.36 41.4478 12.68 41.7678 12.92V13H40.2478C40.2478 13 39.8478 12.76 39.8478 11.4V10.44C39.8478 8.76 39.1278 8.36 37.4478 8.36H34.7278V13H33.3678V2.6ZM34.7278 7.32H37.7678C39.2078 7.32 40.0878 6.68 40.0878 5.32C40.0878 4.12 39.2878 3.64 37.8478 3.64H34.7278V7.32ZM47.2184 3.64H43.5384V2.6H52.2584V3.64H48.5784V13H47.2184V3.64ZM54.0291 9.56H55.3891C55.3891 11 56.2691 12.28 58.2691 12.28C60.4131 12.28 61.0691 11.08 61.0691 10.04C61.0691 8.92 60.4291 8.2 58.1891 8.2C55.2291 8.2 54.1891 7 54.1891 5.4C54.1891 3.64 55.7091 2.36 58.2691 2.36C61.3091 2.36 62.1891 4.12 62.1891 5.48H60.8291C60.8291 4.52 60.1891 3.32 58.2691 3.32C56.7491 3.32 55.6291 3.96 55.6291 5.4C55.6291 6.44 56.5091 7.16 58.3491 7.16C61.4691 7.16 62.5091 8.12 62.5091 9.88C62.5091 11.72 61.1491 13.24 58.2691 13.24C55.2291 13.24 54.0291 11.48 54.0291 9.56Z" fill="black"/>
-</svg>
-</span>
+      <a data-object="hearts" aria-label="Hearts" class="hearts" href="https://jewelry-in-august.com/collections/heart-of-avgvst.html">
+        <div class="swing"><div class="art turntable"><img src="assets/hearts/default/icon.png" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
       </a>
       <a data-object="beads" class="beads" href="https://jewelry-in-august.com/collections/beads.html" aria-label="Beads">
-        <div class="art turntable"><img src="assets/beads/default/icon.png" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div><span>Beads</span>
+        <div class="swing"><div class="art turntable"><img src="assets/beads/default/icon.png" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
       </a>
-      <a data-object="lollipops" class="lollipops" href="https://jewelry-in-august.com/collections/lollipops.html" data-version="05">
-        <div class="art"><img src="assets/lollipops/yellow/icon.png" width="104" height="128" alt="">
-        <canvas aria-hidden="true" width="208" height="256" hidden></canvas></div><span aria-label="Lollipops" role="img"><svg aria-hidden="true" width="88" height="16" viewBox="0 0 88 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M8.09031 11.96V13H0.730311V2.6H2.09031V11.96H8.09031ZM14.6478 13.24C11.3678 13.24 9.60781 10.92 9.60781 7.8C9.60781 4.68 11.3678 2.36 14.6478 2.36C17.9278 2.36 19.6878 4.68 19.6878 7.8C19.6878 10.92 17.9278 13.24 14.6478 13.24ZM11.0478 7.8C11.0478 10.84 12.6478 12.28 14.6478 12.28C16.6478 12.28 18.2478 10.84 18.2478 7.8C18.2478 4.76 16.6478 3.32 14.6478 3.32C12.6478 3.32 11.0478 4.76 11.0478 7.8ZM29.6028 11.96V13H22.2428V2.6H23.6028V11.96H29.6028ZM39.3591 11.96V13H31.9991V2.6H33.3591V11.96H39.3591ZM43.1153 13H41.7553V2.6H43.1153V13ZM47.1997 13H45.8397V2.6H50.5597C52.3997 2.6 53.9197 3.48 53.9197 5.48C53.9197 7.48 52.3997 8.36 50.5597 8.36H47.1997V13ZM47.1997 3.64V7.32H50.4797C51.5997 7.32 52.4797 6.76 52.4797 5.48C52.4797 4.2 51.5997 3.64 50.4797 3.64H47.1997ZM61.1947 13.24C57.9147 13.24 56.1547 10.92 56.1547 7.8C56.1547 4.68 57.9147 2.36 61.1947 2.36C64.4747 2.36 66.2347 4.68 66.2347 7.8C66.2347 10.92 64.4747 13.24 61.1947 13.24ZM57.5947 7.8C57.5947 10.84 59.1947 12.28 61.1947 12.28C63.1947 12.28 64.7947 10.84 64.7947 7.8C64.7947 4.76 63.1947 3.32 61.1947 3.32C59.1947 3.32 57.5947 4.76 57.5947 7.8ZM70.1497 13H68.7897V2.6H73.5097C75.3497 2.6 76.8697 3.48 76.8697 5.48C76.8697 7.48 75.3497 8.36 73.5097 8.36H70.1497V13ZM70.1497 3.64V7.32H73.4297C74.5497 7.32 75.4297 6.76 75.4297 5.48C75.4297 4.2 74.5497 3.64 73.4297 3.64H70.1497ZM79.0228 9.56H80.3828C80.3828 11 81.2628 12.28 83.2628 12.28C85.4068 12.28 86.0628 11.08 86.0628 10.04C86.0628 8.92 85.4228 8.2 83.1828 8.2C80.2228 8.2 79.1828 7 79.1828 5.4C79.1828 3.64 80.7028 2.36 83.2628 2.36C86.3028 2.36 87.1828 4.12 87.1828 5.48H85.8228C85.8228 4.52 85.1828 3.32 83.2628 3.32C81.7428 3.32 80.6228 3.96 80.6228 5.4C80.6228 6.44 81.5028 7.16 83.3428 7.16C86.4628 7.16 87.5028 8.12 87.5028 9.88C87.5028 11.72 86.1428 13.24 83.2628 13.24C80.2228 13.24 79.0228 11.48 79.0228 9.56Z" fill="black"/>
-</svg>
-</span>
+      <a data-object="lollipops" aria-label="Lollipops" class="lollipops" href="https://jewelry-in-august.com/collections/lollipops.html" data-version="05">
+        <div class="swing"><div class="art"><img src="assets/lollipops/white/icon.png" width="104" height="128" alt="">
+        <canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
       </a>
-      <a data-object="echo" class="echo" href="https://jewelry-in-august.com/collections/echo-1.html">
-        <div class="art turntable"><img src="assets/echo/default/icon.png" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div><span>Echo</span>
+      <a data-object="echo" aria-label="Echo" class="echo" href="https://jewelry-in-august.com/collections/echo-1.html">
+        <div class="swing"><div class="art turntable"><img src="assets/echo/default/icon.png" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
       </a>
     </div>
   </nav>
 
-  <main>
-    <h1 class="sr">Варианты меню коллекций AVGVST</h1>
-    <div class="view">
-      <div class="scene" data-version="05" role="slider" aria-label="Поворот украшения" aria-valuenow="0" aria-valuemin="0" aria-valuemax="359" aria-valuetext="0°" tabindex="0">
-        <img src="assets/lollipops/yellow/poster.webp" width="960" height="1120" alt="Леденец из жёлтого стекла" fetchpriority="high">
-        <canvas width="576" height="672" aria-hidden="true" hidden></canvas>
+  <main class="beads-intro" aria-labelledby="collection-title">
+    <div class="collection-heading">
+      <dl class="collection-meta">
+        <div><dt>Релиз</dt><dd><time datetime="2025-12-23">23 дек 2025</time></dd></div>
+        <div><dt>Объекты</dt><dd>89</dd></div>
+      </dl>
+      <div class="collection-name">
+        <h1 id="collection-title">Beads</h1>
+        <p>Постоянная<br>коллекция</p>
       </div>
+      <p class="collection-description">Коллекция о взрослении и размышления о том, как устроена наша личная память: к одним воспоминаниям очень легко вернуться, а другие — зыбки и нереальны.</p>
     </div>
-    <footer>
-      <nav class="versions" aria-label="Варианты леденца">
-        <a href="#01" data-key="01" aria-keyshortcuts="1"><small>01</small>Целиком</a>
-        <a href="#02" data-key="02" aria-keyshortcuts="2"><small>02</small>Серебро</a>
-        <a href="#03" data-key="03" aria-keyshortcuts="3"><small>03</small>Белый</a>
-        <a href="#04" data-key="04" aria-keyshortcuts="4"><small>04</small>Цитрин</a>
-        <a href="#05-yellow" data-key="05" aria-keyshortcuts="5" aria-current="true"><small>05</small>Блики</a>
-      </nav>
-      <div class="colors" role="group" aria-label="Цвет стекла в варианте 05">
-        <a href="#05-white" aria-label="Белый" title="Белый" data-color="white"><i></i></a>
-        <a href="#05-rose" aria-label="Розовый" title="Розовый" data-color="rose"><i></i></a>
-        <a href="#05-amber" aria-label="Янтарный" title="Янтарный" data-color="amber"><i></i></a>
-        <a href="#05-yellow" aria-label="Жёлтый" title="Жёлтый" data-color="yellow" aria-current="true"><i></i></a>
-        <a href="#05-mint" aria-label="Зелёный" title="Зелёный" data-color="mint"><i></i></a>
-      </div>
-      <div class="motion">
-        <div class="presets" role="group" aria-label="Ракурс">
-          <button type="button" data-angle="0" aria-pressed="true">0°</button>
-          <button type="button" data-angle="90" aria-pressed="false">90°</button>
-          <button type="button" data-angle="180" aria-pressed="false">180°</button>
-          <button type="button" data-angle="270" aria-pressed="false">270°</button>
-        </div>
-        <button type="button" class="speed" title="Изменить время оборота" aria-label="Оборот за 4,8 секунды. Изменить скорость">4,8 с</button>
-        <button type="button" class="play" aria-pressed="false" aria-keyshortcuts="Space"><i aria-hidden="true"></i><span>Вращать</span></button>
-      </div>
-    </footer>
+    <div class="campaign">
+      <div><img src="assets/beads-intro/earring.jpg" width="1000" height="1245" alt="Серебряная серьга из коллекции Beads на ухе" fetchpriority="high"></div>
+      <div><img src="assets/beads-intro/rings.jpg" width="1000" height="1500" alt="Стопка золотых и серебряных колец Beads"></div>
+    </div>
     <div class="status sr" role="status"></div>
   </main>
   <script src="assets/hearts/config.js"></script>
   <script src="assets/beads/config.js"></script>
   <script src="assets/lollipops/config.js"></script>
   <script src="assets/echo/config.js"></script>
+  <script src="three/dist/demo.js"></script>
   <script src="menu.js"></script>
 </body>
 </html>

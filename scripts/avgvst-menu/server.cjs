@@ -16,16 +16,16 @@ const resources={
   'studio.css':path.join(work,'studio.css'),
   'studio.js':path.join(work,'studio.js')
 };
-const types={png:'image/png',svg:'image/svg+xml',webp:'image/webp',css:'text/css',js:'text/javascript',html:'text/html'};
+const types={jpg:'image/jpeg',woff2:'font/woff2',otf:'font/otf',glb:'model/gltf-binary',png:'image/png',svg:'image/svg+xml',webp:'image/webp',css:'text/css',js:'text/javascript',html:'text/html'};
 const text=f=>fs.readFileSync(f,'utf8');
 const readPresets=()=>fs.readdirSync(presetsDir).filter(f=>f.endsWith('.json')).map(f=>JSON.parse(text(path.join(presetsDir,f))));
 const names={lollipops:'Lollipops',hearts:'Hearts',beads:'Beads',echo:'Echo'};
-const toolLink='<a class="open-studio" href="lollipops/">Настроить объекты <span aria-hidden="true">↗</span></a><script>window.addEventListener("storage",e=>{if(e.key==="avgvst-menu-updated")location.reload()})</script>';
+const inspection=require('./shared/inspection.cjs');
 
 function html(id,token){
-  const source=text(path.join(page,'index.html'));
+  if(!id)return text(path.join(page,'index.html')).replace('<body class="collection">','<body class="collection" data-workshop>');
+  const source=inspection();
   const css='<link rel="stylesheet" href="'+base+'_local/studio.css">';
-  if(!id)return source.replace('</head>',css+'</head>').replace('<div class="view">','<div class="view">'+toolLink);
   const settings=read(id);
   const data={id,token,names,revision:revision(id),settings,sections,presets:readPresets()};
   const inject='<script>window.menuStudio='+JSON.stringify(data).replaceAll('<','\\u003c')+'</script>';
@@ -33,7 +33,7 @@ function html(id,token){
   return source.replaceAll('src="assets/','src="../assets/').replace('href="menu.css"','href="../menu.css"')
     .replace('</head>','<link rel="stylesheet" href="../_local/controls.css">'+css+inject+'</head>')
     .replace('<body>','<body class="editing">')
-    .replace('../assets/lollipops/yellow/poster.webp','../assets/'+id+'/'+(settings.color||'default')+'/poster.webp')
+    .replace('../assets/lollipops/white/poster.webp','../assets/'+id+'/'+(settings.color||'default')+'/poster.webp')
     .replace('<script src="menu.js"></script>','<script src="../menu.js"></script>'+scripts);
 }
 
@@ -55,6 +55,10 @@ function server(){
       const parts=route.slice(base.length).split('/');
       const [id,op]=parts;
       const known=Object.hasOwn(names,id)&&ids().includes(id);
+      if(id==='three'&&parts.length===1)return redirect(base+'three/'+url.search);
+      if(id==='three'&&parts.length===2&&!op&&req.method==='GET'){
+        return send(200,'text/html; charset=utf-8',text(path.join(page,'three','index.html')));
+      }
       if(known&&parts.length===1)return redirect(base+id+'/');
       if(req.method==='GET'){
         if(!id||id==='index.html'||(known&&parts.length===2&&!op))return send(200,'text/html; charset=utf-8',html(known?id:null,token));

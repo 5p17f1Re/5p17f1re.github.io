@@ -1,5 +1,7 @@
-// Orthographic turntable of the loose Heart of Avgvst insert.
+// Perspective turntable of the loose Heart of Avgvst insert.
 // Coordinates are relative to half the heart's height. The axle is parallel to X.
+#include "../../shared/camera.h"
+#include "../../shared/mesh.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -19,33 +21,13 @@ struct V {
 };
 double dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
 V unit(V a){return a*(1/sqrt(max(1e-20,dot(a,a))));}
-V cross(V a,V b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
 double sq(double x){return x*x;}
 double bell(double x){return 1/(1+sq(x)*(1+.7*sq(x)));}
 double smooth(double a,double b,double x){
   double t=clamp((x-a)/(b-a),0.,1.);return t*t*(3-2*t);
 }
 
-// Continuous tapered volume with a shallow cleft through both sides of the crown.
-V surface(double t,double a){
-  double y=sin(t), r=.101*cos(t)+.447*(1+y)*sqrt(max(0.,1-sq(sq(max(0.,y)))));
-  double x=r*cos(a), crown=smooth(.3,1,y);
-  double notch=.82*sq(max(0.,1-sqrt(sq(x)+.0023)/.48))+.18*exp(-sq(x/.22));
-  double z=r*sin(a)*(.55-.055*y)*(1-.132*smooth(.18,.79,y)*bell(x/.30));
-  return {1.055*x,y+crown*(.053-.39*notch),z};
-}
-
 struct Vertex {V p,n;};
-constexpr int rows=192, cols=256;
-Vertex mesh[rows+1][cols+1];
-void build(){
-  for(int j=0;j<=rows;j++)for(int i=0;i<=cols;i++){
-    double t=(j/(double)rows-.5)*pi,a=i*2*pi/cols, e=.0001;
-    double v=clamp(t,-pi*.5+2*e,pi*.5-2*e);
-    V u=surface(v+e,a)-surface(v-e,a), w=surface(v,a+e)-surface(v,a-e);
-    mesh[j][i]={surface(t,a),unit(cross(u,w))};
-  }
-}
 
 // Serif caps cut into the metal. Distances are in letter heights.
 double segment(double x,double y,double x1,double y1,double x2,double y2){
@@ -104,35 +86,36 @@ double inscription(double x,double y,bool front){
 
 // Fixed studio with opposing white softboxes and narrow dark flags.
 // Keep subtle warm mids in the white gold, neutral reflections in the whites.
-V shade(V p,V n,double c,double s){
+V shade(V p,V n,V view,double c,double s){
   n=unit(n);
   double f=.76+.96*frost;
-  V refl=n*(2*n.z)-V{0,0,1};
+  double facing=dot(n,view);
+  V refl=n*(2*facing)-view;
   double u=refl.x-.37*lightX, v=refl.y-.37*lightY;
   double key=bell((u+.13)/(.54*sizeFactor))*bell((v-.12)/(.64*sizeFactor));
-  double strip=bell((abs(u)-.91)/(.149*sizeFactor))*bell((v+.04)/(.68*sizeFactor));
+  double strip=bell((abs(u)-.91)/(.244*sizeFactor))*bell((v+.04)/(.68*sizeFactor));
   double edge=bell((refl.z+.69)/(.14*f));
   double top=bell((refl.z+.36)/(.386*f))*smooth(.43,.92,v);
-  double crown=bell((u-.09)/(.355*f))*bell((v-.922)/(.25*f))*bell((refl.z-.155)/(.173*f));
+  double crown=bell((u-.02)/(.429*f))*bell((v-.922)/(.25*f))*bell((refl.z-.155)/(.196*f));
   double flag=bell((abs(u)+.035*v-.68)/(.14*f))*smooth(-.7,.24,refl.z);
   double horizon=bell((refl.z+.23-.225*u)/(.186*f))*bell((v+.27)/(.73*f));
   double side=bell((u-.39)/(.162*f))*bell((v+.85)/(.38*f));
   // The opposite lobe softly fills the crown cleft.
-  crown*=1-.79*bell(p.x/.11)*smooth(.49,.73,p.y);
-  double value=206+13*v+14*refl.z+power*(43*key+55*strip+54*top)
-               -171*crown-28*flag-105*horizon-61*side-rim*(28*edge+50*bell((n.z-.077)/(.085*f)));
+  crown*=1-.97*bell(p.x/.255)*smooth(.43,.64,p.y);
+  double value=204+12*v+12*refl.z+power*(42*key+58*strip+41*top)
+               -191*crown-22*flag-70*horizon-41*side-rim*(22*edge+42*bell((facing-.077)/(.085*f)));
   value=205+(value-205)*(1-.62*(frost-.25));
 
   // Mirror the back face in object Y so the half turn reads NO upright.
   bool front=p.z>0;
-  double x=(p.x-(front?.022:0))/(front?.199:.219),y=(p.y-.406)*(front?1:-1)/.207;
+  double x=(p.x-(front?.022:0))/(front?.199:.219),y=(p.y-.435)*(front?1:-1)/.207;
   if(abs(x)<1.74&&abs(y)<.60){
     double d=inscription(x,y,front);
     if(d<.039){
       double dx=inscription(x+.01,y,front)-inscription(x-.01,y,front);
       double dy=inscription(x,y+.01,front)-inscription(x,y-.01,front);
       double facet=(dx*.52-dy*.85*c*(front?1:-1))/.020;
-      double groove=129+119*facet*bell((d+.019)/.056)+19*s;
+      double groove=143+99*facet*bell((d+.019)/.056)+19*s;
       double cover=smooth(.013,-.009,d);
       value=value*(1-cover)+cover*groove+19*bell((d-.016)/.013);
     }
@@ -141,7 +124,7 @@ V shade(V p,V n,double c,double s){
   return {value+1.6*tint,value+.6*tint,value-.7*tint};
 }
 
-struct Hit {float depth,nx,ny,nz;};
+struct Hit {float invDepth,nx,ny,nz;};
 void raster(Vertex a,Vertex b,Vertex c,vector<Hit>& hits,int w,int h){
   V u=b.p-a.p,v=c.p-a.p;
   double det=u.x*v.y-v.x*u.y;
@@ -154,7 +137,7 @@ void raster(Vertex a,Vertex b,Vertex c,vector<Hit>& hits,int w,int h){
     if(k<-1e-8||l<-1e-8||k+l>1.00000001)continue;
     double z=a.p.z+u.z*k+v.z*l;
     Hit& hit=hits[y*w+x];
-    if(z>hit.depth){
+    if(z>hit.invDepth){
       V normal=a.n*(1-k-l)+b.n*k+c.n*l;
       hit={float(z),float(normal.x),float(normal.y),float(normal.z)};
     }
@@ -162,7 +145,7 @@ void raster(Vertex a,Vertex b,Vertex c,vector<Hit>& hits,int w,int h){
 }
 
 int main(int argc,char** argv){
-  if(argc<7)return 1;
+  if(argc<15)return 1;
   int width=atoi(argv[1]),height=atoi(argv[2]),aa=atoi(argv[3]),count=atoi(argv[4]);
   bool nav=atoi(argv[5]);int w=width*aa,h=height*aa;
   double start=argc>7?atof(argv[7]):0;
@@ -171,36 +154,39 @@ int main(int argc,char** argv){
     lightX=atof(argv[10]);lightY=atof(argv[11]);rim=atof(argv[12]);frost=atof(argv[13]);
   }
   if(width<1||height<1||aa<1||count<1||sizeFactor<=0)return 1;
-  build();
-  double scale=min(w*.62,h*(nav?.461:.448));
+  const auto model=avgvst::loadMesh(argv[14]);
+  // Leave enough room for the tip as it sweeps toward the lens.
+  const double scale=min(w*.59,h*(nav?.412:.401));
+  const double focal=camera85::focalPixels(w,h), distance=focal/scale;
   atomic<int> next{0};
   auto worker=[&](){
+    vector<Vertex> view(model.vertices.size());
     vector<Hit> hits(w*h);
     vector<unsigned char> data(4*width*height);
     for(;;){
       int frame=next.fetch_add(1);if(frame>=count)return;
       double angle=start+frame*2*pi/count,c=cos(angle),s=sin(angle);
       auto rotate=[&](V v){return V{v.x,c*v.y-s*v.z,s*v.y+c*v.z};};
-      fill(hits.begin(),hits.end(),Hit{-2,0,0,0});
-      Vertex line[2][cols+1];
-      for(int j=0;j<=rows;j++){
-        Vertex *row=line[j%2], *last=line[1-j%2];
-        for(int i=0;i<=cols;i++){
-          Vertex v=mesh[j][i];V p=rotate(v.p);
-          row[i]={{(w-1)*.5+p.x*scale,(h-1)*.5+p.y*scale,p.z},rotate(v.n)};
-          if(i&&j){
-            raster(last[i-1],row[i-1],row[i],hits,w,h);
-            raster(last[i-1],row[i],last[i],hits,w,h);
-          }
-        }
+      fill(hits.begin(),hits.end(),Hit{});
+      // The Blender origin is the physical axle. Use the same coordinates
+      // for projection, shading and rotation around X throughout the loop.
+      for(size_t i=0;i<model.vertices.size();i++){
+        const auto &v=model.vertices[i];
+        V p=rotate({v.x/6.,v.z/6.,-v.y/6.});
+        double q=1/(distance-p.z);
+        view[i]={{(w-1)*.5+p.x*focal*q,(h-1)*.5+p.y*focal*q,q},rotate({v.nx,v.nz,-v.ny})*q};
       }
+      for(const auto &face:model.triangles)
+        raster(view[face[0]],view[face[1]],view[face[2]],hits,w,h);
       for(int j=0;j<height;j++)for(int i=0;i<width;i++){
         V sum{};int alpha=0;
         for(int y=j*aa;y<(j+1)*aa;y++)for(int x=i*aa;x<(i+1)*aa;x++){
-          Hit hit=hits[y*w+x];if(hit.depth<-1.5)continue;
-          double v=(y-(h-1)*.5)/scale,z=hit.depth;
-          V p{(x-(w-1)*.5)/scale,v*c+z*s,-v*s+z*c};
-          sum=sum+shade(p,{hit.nx,hit.ny,hit.nz},c,s);alpha++;
+          Hit hit=hits[y*w+x];if(hit.invDepth<=0)continue;
+          double dz=1./hit.invDepth,z=distance-dz;
+          double u=(x-(w-1)*.5)*dz/focal,v=(y-(h-1)*.5)*dz/focal;
+          // The artwork and lighting masks use the original unshifted design space.
+          V p{u,v*c+z*s+.179,-v*s+z*c};
+          sum=sum+shade(p,{hit.nx,hit.ny,hit.nz},unit({-u,-v,dz}),c,s);alpha++;
         }
         V rgb=sum*(1./max(1,alpha));
         auto dst=data.data()+4*((height-j-1)*width+i);

@@ -1,10 +1,12 @@
-<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_9475_37)">
-<path d="M11 16.9122C11 14.1993 13.149 12 15.8 12C17.6072 12 19.1812 13.0221 20 14.5322C20.8188 13.0221 22.3928 12 24.2 12C26.851 12 29 14.1993 29 16.9122C29 23 20 28 20 28C20 28 11 23 11 16.9122Z" stroke-linecap="round" stroke="black"/>
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icons/32/fav" clip-path="url(#clip0_0_77)">
+<g id="back">
+</g>
+<path id="fav-ico" d="M7 12.9122C7 10.1993 9.14903 8 11.8 8C13.6072 8 15.1812 9.0221 16 10.5322C16.8188 9.0221 18.3928 8 20.2 8C22.851 8 25 10.1993 25 12.9122C25 19 16 24 16 24C16 24 7 19 7 12.9122Z" stroke-linecap="round" stroke="black"/>
 </g>
 <defs>
-<clipPath id="clip0_9475_37">
-<rect width="40" height="40" fill="white"/>
+<clipPath id="clip0_0_77">
+<rect width="32" height="32" fill="white"/>
 </clipPath>
 </defs>
 </svg>

@@ -13,7 +13,7 @@
     item.href='../'+item.dataset.object+'/';
     if(item===object)item.setAttribute('aria-current','page');
   }
-  const live=[$('.scene'),object.querySelector('.art')].map(el=>{
+  const live=[$('.scene .swing'),object.querySelector('.art')].map(el=>{
     const img=new Image();
     img.className='live-frame';img.hidden=true;img.alt='';
     el.append(img);return img;
@@ -82,7 +82,7 @@
   // Controls and folders are registered with DialKit. Only keys supported by
   // the current renderer appear in its panel and are copied from a preset.
   const groups=Object.entries(ui.sections).filter(([key])=>draft[key]).map(([key,{name,fields}])=>({
-    key,name,fields:Object.keys(draft[key]).map(field=>{
+    key,name,fields:Object.keys(draft[key]).filter(field=>field!=='fade').map(field=>{
       const [text,min,max,step,unit]=fields[field];
       const label=unit==='°'?text+' °':text+', '+unit.trim();
       return {field,label,min,max,step};

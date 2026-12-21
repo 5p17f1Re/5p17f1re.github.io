@@ -1,5 +1,5 @@
 {
-  "color": "yellow",
+  "color": "white",
   "material": {
     "transparency": 85,
     "frost": 25,
@@ -25,6 +25,10 @@
   "motion": {
     "period": 4.8,
     "inertia": 57,
-    "start": 0
+    "start": 0,
+    "pull": 42,
+    "spread": 100,
+    "settle": 620,
+    "fade": 50
   }
 }

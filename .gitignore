@@ -52,3 +52,7 @@ pnpm-debug.log*
 /AVGVST-Menu.html
 /preview/AVGVST-Menu.png
 /preview/AVGVST-Menu.mp4
+
+# Blender working backups. The editable .blend and exported geometry belong in Git.
+/scripts/avgvst-menu/objects/*/*.blend[0-9]*
+/scripts/avgvst-menu/**/__pycache__/

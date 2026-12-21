@@ -1,3 +1,6 @@
+@font-face{font-family:Wremena;src:url("assets/wremena.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Gramatika;src:url("assets/gramatika.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Fugue;src:url("assets/fugue.otf") format("opentype");font-display:swap}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;color:#000;background:white;font:16px/1 Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -6,7 +9,7 @@ a:focus-visible,button:focus-visible,.scene:focus-visible{outline:1px solid curr
 button{border:0;background:transparent;font:inherit;padding:0}
 img,canvas{display:block;user-select:none;-webkit-user-drag:none}
 header,.site,.tools,header a{display:flex;align-items:center}
-header{height:64px;position:relative;justify-content:space-between;font:12px/16px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;box-shadow:inset 0 -1px #000}
+header{height:64px;position:relative;justify-content:space-between;font:12px/16px Fugue,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;box-shadow:inset 0 -1px #000}
 .site{position:absolute;left:50%;transform:translateX(-50%)}
 .site a{padding:24px 12px}
 .menu-icon{position:relative;width:16px;height:16px;margin-right:8px}
@@ -14,26 +17,27 @@ header{height:64px;position:relative;justify-content:space-between;font:12px/16p
 .menu-icon:after{top:10px}
 .tools{gap:4px;padding-right:24px}
 .tools a{min-height:40px}
+.tools a:not(.profile){width:40px;justify-content:center}
+.tools .profile+a img{transform:translate(-.42px,-.42px)}
+.tools a:last-child img{transform:translateY(-.5px)}
 .profile{margin-right:20px}
-.collections{height:128px;border-bottom:1px solid;overflow:auto hidden;scrollbar-width:none;background:#eeeeecce url("assets/grain.png") repeat;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.collections{height:128px;border-bottom:1px solid;overflow:auto hidden;scrollbar-width:none;background:#fff}
 .collections::-webkit-scrollbar{display:none}
 .rail{display:flex;position:relative;width:min(600px,100%);height:127px;margin:auto}
 .rail a{width:25%;height:100%;position:relative;flex:none;display:block;user-select:none;-webkit-user-drag:none}
-.rail img,.rail canvas,.rail span,.rail .crop{position:absolute;pointer-events:none}
-.rail span{left:50%;top:56px;transform:translateX(-50%);white-space:nowrap;text-transform:uppercase;font:14px/16px Arial,sans-serif;letter-spacing:.075em;z-index:2}
+.rail img,.rail canvas{position:absolute;pointer-events:none}
 .lollipops img,.lollipops canvas{width:104px;height:128px;top:0;left:var(--offset)}
 .rail a:focus-visible{outline-offset:-5px}
 /* The header and the 128 px collection rail keep their original dimensions. */
-.rail span svg{display:block}
 .rail .lollipops{--offset:calc(50% - 52px)}
 .rail .lollipops[data-version="01"]{--offset:calc(50% - 58.8px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%);margin:0}
-main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:404px;height:calc(100vh - 192px);height:calc(100svh - 192px)}
+main:not(.beads-intro){display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:404px;height:calc(100vh - 192px);height:calc(100svh - 192px)}
 .view{display:flex;align-items:flex-start;justify-content:center;min-height:0;min-width:0}
 .view:has(.scene[data-version="05"]:not([data-object="echo"])){align-items:center;overflow:clip}
 .scene{height:100%;max-height:min(107vw,930px);aspect-ratio:6/7;position:relative;cursor:grab;user-select:none;touch-action:pan-y;flex:none}
 /* On tall screens continue the metal down to the crop without moving the sphere. */
-.scene[data-object="lollipops"][data-version="05"]::before{content:"";position:absolute;top:calc(100% - 1px);left:0;width:100%;height:50vh;background:url("assets/lollipops/pin.png") center top/100% 1px repeat-y;pointer-events:none}
+.scene[data-object="lollipops"][data-version="05"] .swing::before{content:"";position:absolute;top:calc(100% - 1px);left:0;width:100%;height:50vh;background:url("assets/lollipops/pin.png") center top/100% 1px repeat-y;pointer-events:none}
 .scene[data-object="hearts"]{touch-action:pan-x}
 .scene:active{cursor:grabbing}
 .scene img,.scene canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
@@ -87,9 +91,8 @@ footer a,footer button{min-height:44px}
   .colors a{flex:1 1 0;max-width:41px}
 }
 @media(max-width:600px){
-  .rail a{overflow:clip}
-  .rail span{font-size:clamp(11px,3.55vw,14px)}
-  .rail span svg{max-width:22vw}
+  /* Clip the row only at the viewport, never at the seams between links. */
+  .collections{overflow:clip}
   .rail .art{width:104px;left:calc(50% - 52px)}
   .brand{margin-left:-12px}
   .tools{gap:0;padding-right:4px}
@@ -105,7 +108,7 @@ footer a,footer button{min-height:44px}
   .motion{gap:10px}
   .speed::before{display:none}
   .scene{max-height:109vw}
-  main{min-height:calc(84vw + 106px)}
+  main:not(.beads-intro){min-height:calc(84vw + 106px)}
 }
 @media(max-width:364px){
   .brand img{width:130px}
@@ -114,28 +117,94 @@ footer a,footer button{min-height:44px}
   .colors a{width:36px}
   .play{min-width:72px}
 }
-@media(prefers-reduced-motion:reduce){.rail a:hover span{box-shadow:0 1px}}
 
-/* Each object's coordinate system stays independent from its label and hit area. */
-.art{position:absolute;inset:0;pointer-events:none}
+/* Motion stays inside the link without moving its hit area. */
+.art,.swing{position:absolute;inset:0;pointer-events:none}
+[data-object="echo"] .swing{transform-origin:50% 0}
+[data-object="lollipops"] .swing{transform-origin:50% 100%}
 .rail .art.turntable>:is(img,canvas){width:104px;height:128px;left:calc(50% - 52px);top:0;transform:none}
 .art,.scene[data-version="05"]{
   transform:translate(var(--move-x,0%),var(--move-y,0%)) rotate(var(--tilt,0deg)) scale(var(--scale,1));
 }
 .view{overflow:clip}
-.scene[data-version="05"]::before{height:100vh}
+.scene[data-version="05"] .swing::before{height:100vh}
 .lollipops[data-version="05"] .art::before{
   content:"";position:absolute;left:var(--offset);top:127px;width:104px;height:120px;
   background:url("assets/lollipops/pin.png") center top/100% 1px repeat-y;
   clip-path:inset(0 44.1%);pointer-events:none;
-}
-/* Keep both engravings legible as the heart flips behind the title. */
-@media(prefers-reduced-motion:no-preference){
-  .rail .hearts span{transition:opacity 140ms ease-out}
-  .rail .hearts[data-turning] span{opacity:0}
 }
 @media(max-width:419px){
   .rail .art{scale:.88}
   .rail .echo .art{transform-origin:center top}
 }
 @media(max-width:359px){.rail .art{scale:.77}}
+
+/* Beads · 12-column editorial grid. At 1440 the columns span 226, 464 and 702px. */
+.beads-intro{margin:0 12px 12px;color:#000;font:18px/20px Wremena,"Times New Roman",serif;letter-spacing:-.03em}
+.beads-intro :is(h1,p,dl,dd){margin:0}
+.collection-heading{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start}
+.collection-meta{grid-column:span 2}
+.collection-meta div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-bottom:1px solid}
+.collection-name{display:flex;align-items:flex-start;grid-column:span 4;border-bottom:1px solid}
+.collection-name h1{font:400 104px/64px Wremena,"Times New Roman",serif;letter-spacing:-.06em;padding:9px .06em 10px 0}
+.collection-meta dd,.collection-name p{font:16px/20px Gramatika,Arial,sans-serif;letter-spacing:.04em;white-space:nowrap}
+.collection-description{grid-column:span 6;border-bottom:1px solid;padding-bottom:3px}
+.campaign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.campaign div{position:relative;overflow:hidden;aspect-ratio:702/844}
+.campaign img{width:100%;height:100%;object-fit:cover}
+.campaign div:nth-child(2) img{position:absolute;left:-4.84%;top:-14.69%;width:109.54%;height:136.73%;object-fit:fill}
+@media(min-width:1200px) and (max-width:1290px){
+  .collection-name h1{font-size:96px}
+}
+@media(max-width:1199px){
+  .beads-intro{max-width:480px;margin-inline:auto;width:calc(100% - 24px)}
+  .collection-heading,.campaign{grid-template-columns:minmax(0,1fr)}
+  .collection-heading>*{grid-column:1}
+  .collection-name{grid-row:1}
+  .collection-name h1{font-size:min(19vw,90px);line-height:.7;padding:8px .06em 9px 0}
+  .collection-meta div{grid-template-columns:1fr 1fr}
+  .collection-name p{margin-left:auto;padding-top:5px}
+}
+
+/* Only the collection page expands. Editors keep their fixed preview frame. */
+.collection .collections{
+  --grow:48px;
+  height:80px;
+  container-type:size;
+  border:0;
+  box-shadow:inset 0 -1px #000;
+  overflow:clip;
+  transition:height 300ms cubic-bezier(.22,.78,.26,1);
+}
+/* Four adjacent squares follow the actual, animated height of the strip. */
+.collection .rail{width:min(400cqh,100%);height:100%}
+.collection .rail a{container-type:size}
+.collection .rail .art{
+  inset:0;
+  width:100%;
+  scale:1;
+  transform-origin:50% 50%;
+}
+.collection .rail .art>:is(img,canvas){
+  width:auto;height:min(100cqh,130cqw);
+  left:50%;top:50%;
+  translate:-50% -50%;
+}
+.collection .rail .echo .art{transform-origin:50% 0}
+.collection .rail .echo .art>:is(img,canvas){top:0;translate:-50% 0}
+.collection .rail .lollipops .art{transform-origin:50% 100%}
+.collection .rail .lollipops .art::before{display:none}
+.collection .rail .lollipops[data-version="05"] .art>:is(img,canvas){top:auto;bottom:0;translate:-50% 0}
+/* The WebP posters show the ring and Phase 3. Only show them for those forms or on fallback. */
+.collection .rail :is([data-shape="beads-tube"],[data-shape="beads-pair"],[data-shape="echo-phase2"]) .art>img{visibility:hidden}
+.collection .rail [data-shape="beads-tube"] .art>:is(img,canvas){
+  width:min(98cqw,153cqh);height:auto;
+  mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent);
+}
+@media(hover:hover) and (pointer:fine){
+  .collection .collections:hover{height:calc(80px + var(--grow))}
+}
+.collection .collections:has(a:focus-visible){height:calc(80px + var(--grow))}
+@media(prefers-reduced-motion:reduce){
+  .collection .collections{transition:none}
+}

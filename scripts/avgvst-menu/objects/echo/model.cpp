@@ -1,5 +1,7 @@
-// Phase 3. Orthographic side view of the fluted drop. The stem continues
+// Phase 3. Perspective side view of the fluted drop. The stem continues
 // above the crop. Model units follow the outline of the catalogue photo.
+#include "../../shared/camera.h"
+#include "../../shared/mesh.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -13,78 +15,27 @@ using namespace std;
 
 namespace {
 constexpr double tau = 6.283185307179586;
-constexpr int folds = 12;
 struct V {
   double x, y, z;
   V operator+(V v) const { return {x+v.x,y+v.y,z+v.z}; }
   V operator-(V v) const { return {x-v.x,y-v.y,z-v.z}; }
   V operator*(double k) const { return {x*k,y*k,z*k}; }
-  V cross(V v) const { return {y*v.z-z*v.y, z*v.x-x*v.z, x*v.y-y*v.x}; }
   V normalized() const { return *this * (1/sqrt(x*x+y*y+z*z)); }
 };
 double sat(double x) { return clamp(x,0.,1.); }
 double smooth(double t) { t=sat(t); return t*t*(3-2*t); }
 double mix(double a,double b,double t) { return a+(b-a)*t; }
 
-// The outer crests and inner valleys follow different cubic profiles.
-// Paired controls describe radius and height (y down), including the turned lip.
-struct Pair { double r, y, vr, vy; };
-constexpr Pair profile[] = {
-  {22,-70,22,-70},
-  {26,95,26,95}, {32,312,32,312}, {40,478,39.6,478},
-  {48,644,47.2,644}, {56,722,52,722}, {94,783,82,785},
-  {132,844,112,848}, {228,863,177,867}, {246,892,189,895},
-  {259,914,202,916}, {242,927,190,912}, {215,926,174,912},
-  {164,924,134,895}, {65,851,52,849}, {26,806,24,806},
-};
-constexpr int pieces = (sizeof(profile)/sizeof(Pair)-1)/3;
-double furrow(double t,double a) {
-  double phase = a + .012*smooth((t-1)/2.4) + .008*sin(3*a+.4);
-  return .5+.5*cos(folds*phase);
-}
-V surface(double t,double a) {
-  int k = clamp(int(t),0,pieces-1);
-  double u=t-k, v=1-u;
-  const Pair *p=profile+3*k;
-  double valley = furrow(t,a);
-  valley = (1-sqrt(1-.985*valley))/(1-sqrt(.015));
-  valley *= 1-.29*(1-valley)*smooth(t-2);
-  auto point = [=](Pair q) -> V {
-    return {mix(q.r,q.vr,valley), mix(q.y,q.vy,valley),0};
-  };
-  V xy=point(p[0])*(v*v*v)+point(p[1])*(3*v*v*u)
-      +point(p[2])*(3*v*u*u)+point(p[3])*(u*u*u);
-
-  // The cast hem has a slight undulation around the circumference.
-  double hem=smooth((t-1.6)/1.55);
-  double r=xy.x*(1+hem*(.009*cos(3*a-.45)+.006*sin(5*a)));
-  double y=xy.y+hem*(2.3*sin(2*a+.35)+1.4*cos(5*a+.75));
-  return {r*sin(a),y,r*cos(a)};
-}
 struct Vertex { V p,n; double groove; };
-constexpr int segments=folds*48, rows=pieces*36;
-vector<Vertex> buildDrop() {
-  vector<Vertex> drop;
-  drop.reserve((rows+1)*segments);
-  constexpr double d=1e-5;
-  for(int j=0;j<=rows;++j) for(int i=0;i<segments;++i) {
-    double a=tau*i/segments, t=double(j)*pieces/rows;
-    V around=surface(t,a+d)-surface(t,a-d);
-    V along=surface(t+d,a)-surface(t-d,a);
-    V p=surface(t,a);
-    double groove=pow(furrow(t,a),4)*smooth((t-1)/1.5);
-    drop.push_back({p,around.cross(along).normalized(),groove});
-  }
-  return drop;
-}
 
 struct Studio {
   double power, size, lightX, lightY, rim, frost;
 
   // Mirror the light tent, vertical black flags and two softboxes in the metal.
-  double silver(V n,double groove) const {
+  double silver(V n,double groove,V view) const {
     n=n.normalized();
-    V r=n*(2*n.z)-V{0,0,1};
+    double facing=n.x*view.x+n.y*view.y+n.z*view.z;
+    V r=n*(2*facing)-view;
     double x=r.x-.36*lightX, y=r.y+.4*lightY;
     double blur=.036+.29*frost*frost;
     auto card=[&](double delta,double width,double feather) {
@@ -106,17 +57,18 @@ struct Studio {
     shines+=26*card(y+.36-.15*x,.16*size,.095);
     shines+=side*(75*card(x+.276+.22*y,.095*size,.05)
                  +62*card(x-.38-.23*y,.12*size,.056));
-    shines+=rim*42*card(n.z-.375,.073*size,.04);
+    shines+=rim*42*card(facing-.375,.073*size,.04);
     light=46+.78*max(0.,light)+.91*power*shines;
     light=mix(198,light,1.12-.48*frost);
     light*=1-.44*groove;
-    return mix(59,light,smooth((n.z-.11)/.255));
+    return mix(59,light,smooth((facing-.11)/.255));
   }
 };
 
+struct Lens { double cx,cy,focal,distance; };
 struct Sample { float depth=-1000, value=0; };
 void triangle(const Vertex &a,const Vertex &b,const Vertex &c,
-              vector<Sample> &buffer,int w,int h,const Studio &studio) {
+              vector<Sample> &buffer,int w,int h,const Studio &studio,const Lens &lens) {
   V ab=b.p-a.p, ac=c.p-a.p;
   double area=ab.x*ac.y-ab.y*ac.x;
   if(area<=1e-9) return;
@@ -134,14 +86,16 @@ void triangle(const Vertex &a,const Vertex &b,const Vertex &c,
     if(z<=s.depth) continue;
     V n=a.n*(1-u-v)+b.n*u+c.n*v;
     double groove=a.groove*(1-u-v)+b.groove*u+c.groove*v;
-    s={float(z),float(studio.silver(n,groove))};
+    V view=V{lens.cx-x,lens.cy-y,lens.focal}.normalized();
+    s={float(z),float(studio.silver(n,groove/(1+z/lens.distance),view))};
   }
 }
-void render(const vector<Vertex> &model,const Studio &studio,double angle,
+void render(const avgvst::Mesh &model,const Studio &studio,double angle,
             int w,int h,int aa,bool nav,const string &path) {
   int sw=w*aa, sh=h*aa;
   vector<Sample> buffer(sw*sh);
-  auto view=model;
+  vector<Vertex> view;
+  view.reserve(model.vertices.size());
   double co=cos(angle),si=sin(angle);
   constexpr double pitch=.056;
   auto rotate=[=](V v)->V {
@@ -149,17 +103,20 @@ void render(const vector<Vertex> &model,const Studio &studio,double angle,
     return {v.x*co+v.z*si,v.y*cos(pitch)+z*sin(pitch),z*cos(pitch)-v.y*sin(pitch)};
   };
   double scale=sw*(nav?.878:.862)/500;
-  for(auto &v:view) {
-    v.p=rotate(v.p);
-    v.p.x=sw*.5+scale*v.p.x-.5;
-    v.p.y=sh*.855+scale*(v.p.y-942)-.5;
-    v.n=rotate(v.n);
+  // Shift the 85 mm frame vertically. The optical axis stays on the hem,
+  // so the stem can leave the crop without looking down into the drop.
+  double focal=camera85::focalPixels(sw,sh);
+  const Lens lens{sw*.5-.5,sh*.855-scale*22-.5,focal,focal/scale};
+  // Convert from Blender millimetres to the Y-down image coordinates.
+  for(const auto &v:model.vertices) {
+    V p=rotate({v.x/.02,-v.z/.02,-v.y/.02});
+    double k=lens.distance/(lens.distance-p.z);
+    view.push_back({{lens.cx+scale*p.x*k,lens.cy+scale*p.y*k,p.z*k},
+                    rotate({v.nx,-v.nz,-v.ny})*k,v.groove*k});
   }
-  for(int j=0;j<rows;++j) for(int i=0;i<segments;++i) {
-    int a=j*segments+i,b=j*segments+(i+1)%segments;
-    triangle(view[a],view[b],view[a+segments],buffer,sw,sh,studio);
-    triangle(view[b],view[b+segments],view[a+segments],buffer,sw,sh,studio);
-  }
+  // Flipping the vertical coordinate also reverses face winding.
+  for(const auto &face:model.triangles)
+    triangle(view[face[0]],view[face[2]],view[face[1]],buffer,sw,sh,studio,lens);
   vector<unsigned char> data(4*w*h);
   for(int y=0;y<h;++y) for(int x=0;x<w;++x) {
     double sum=0;
@@ -182,13 +139,13 @@ void render(const vector<Vertex> &model,const Studio &studio,double angle,
 } // namespace
 
 int main(int argc,char **argv) {
-  if(argc<7) return 1;
+  if(argc<15) return 1;
   int w=atoi(argv[1]), h=atoi(argv[2]), aa=atoi(argv[3]), count=atoi(argv[4]);
   if(w<=0 || h<=0 || aa<=0 || count<=0) return 1;
   bool nav=atoi(argv[5]);
   auto arg=[&](int i,double fallback) { return argc>i?atof(argv[i]):fallback; };
   Studio studio{arg(8,1),arg(9,1),arg(10,0),arg(11,0),arg(12,1),arg(13,.25)};
-  const auto model=buildDrop();
+  const auto model=avgvst::loadMesh(argv[14]);
   atomic<int> next{0};
   auto worker=[&] {
     for(;;) {

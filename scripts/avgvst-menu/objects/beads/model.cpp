@@ -1,5 +1,7 @@
-// AVGVST, single bugle-bead ring. Orthographic software rasterizer.
-// The spindle follows local +Y. The camera looks slightly down into the ring.
+// Steklyarus & Biser. Blender bakes the three-quarter pose into model.mesh.
+// Spin about the vertical through the centre, with a fixed camera and studio.
+#include "../../shared/mesh.h"
+#include "../../shared/camera.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -12,9 +14,6 @@
 using namespace std;
 namespace {
 constexpr float pi = 3.141592654f;
-constexpr float pitch = 26.0f*pi/180;
-constexpr float height = .27f, bore = .866f, fillet = .018f;
-constexpr int ribs = 36, segments = 32;
 struct Vec {
     float x,y,z;
     Vec operator*(float s) const {return {x*s,y*s,z*s};}
@@ -23,10 +22,6 @@ struct Vec {
     float length2() const {return x*x+y*y+z*z;}
     Vec unit() const {return *this*(1.f/sqrtf(length2()));}
 };
-Vec camera(Vec p){
-    const float s = sinf(pitch), c = cosf(pitch);
-    return {p.x,c*p.y-s*p.z,s*p.y+c*p.z};
-}
 inline float sq(float x){return x*x;}
 inline float sat(float x){return clamp(x,0.f,1.f);}
 inline float bell(float x){return expf(-x*x);}
@@ -34,132 +29,81 @@ struct Lights {
     float power,size,x,y,rim,frost;
 };
 
-// Recessed maker's mark. The coordinates live on the inside wall of the ring.
-float engraving(float u, float v) {
-    if (fabsf(u)>.4f || fabsf(v)>.18f) return 0;
-    float x = u*7.6f, y = v*7.6f;
-    float distance=10;
-    auto line = [&](float ax,float ay,float bx,float by){
-        float dx=bx-ax,dy=by-ay;
-        float t=sat(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy));
-        distance=min(distance,sqrtf(sq(x-ax-t*dx)+sq(y-ay-t*dy)));
-    };
-    auto oval = [&](float cx,float cy,float rx,float ry){
-        distance=min(distance,ry*fabsf(sqrtf(sq((x-cx)/rx)+sq((y-cy)/ry))-1));
-    };
-    oval(-2.01f,.04f,.35f,.34f); line(-1.64f,.4f,-1.64f,-.3f);
-    oval(-1.08f,.1f,.29f,.29f); oval(-1.08f,-.67f,.4f,.24f);
-    line(-1.08f,-.19f,-1.08f,-.43f);
-    oval(-.07f,.19f,.29f,.29f); line(.22f,.19f,.16f,-.18f);
-    line(.16f,-.18f,-.02f,-.34f);line(-.02f,-.34f,-.34f,-.26f);
-    line(.5f,.28f,.67f,.45f);line(.67f,.45f,.99f,.45f);
-    line(.99f,.45f,1.1f,.27f);line(1.1f,.27f,1.03f,.1f);
-    line(1.03f,.1f,.5f,-.32f);line(.5f,-.32f,1.12f,-.32f);
-    line(2.03f,.45f,1.48f,.45f);line(1.48f,.45f,1.43f,.07f);
-    line(1.43f,.07f,1.85f,.1f);line(1.85f,.1f,2.f,-.01f);
-    line(2.f,-.01f,1.97f,-.26f);line(1.97f,-.26f,1.76f,-.35f);
-    line(1.76f,-.35f,1.44f,-.24f);
-    return sat((.112f-distance)*15.f);
-}
+struct Vertex { Vec p,n; float groove; };
 
-struct Vertex { Vec p,n,uv; };
-struct Mesh {
-    // Sweep each rib's circular arc into the rounded, continuous lips of the band.
-    static constexpr int corners=6, rows=2*(2*corners+6);
-    using Slice=array<Vertex,rows>;
-    Slice column(int i, float phase) const {
-        float theta=2*pi*(i/float(segments*ribs));
-        float a=2*pi*((i%segments)/float(segments)-.5f)/ribs;
-        float sn=sinf(theta+phase), cs=cosf(theta+phase);
-        Vec radial{sn,0,cs}, tangent{cs,0,-sn}, up{0,1,0};
-        constexpr float center=.889f, radius=1-center;
-        float h=center*sinf(a), d=sqrtf(radius*radius-h*h);
-        float r=center*cosf(a)+d;
-        Vec outer=(radial*d+tangent*h).unit();
-        if (i%segments==0) outer=radial;
-        Slice slice{};
-        int row=0;
-        auto put = [&](float distance,float y,Vec n,float inner=0.f){
-            slice[row++]={camera(radial*distance+up*y),camera(n.unit()),{theta,y,inner}};
-        };
-        auto half = [&](float sign){
-            // A slight crown across the height softens the long vertical highlights.
-            put(r,0,outer);
-            put(r-.001f,sign*.15f,outer+up*(sign*.016f));
-            for(int j=0;j<=corners;j++){
-                float b=j*pi/(2*corners),s=sinf(b),c=cosf(b);
-                put(r-.003f-fillet*(1-c),sign*(height-fillet+fillet*s),
-                    outer*c+up*(sign*(s+.026f*c)));
-            }
-            put((r+bore)*.5f,sign*(height+.002f),up*sign);
-            for(int j=corners;j>=0;j--){
-                float b=j*pi/(2*corners),s=sinf(b),c=cosf(b);
-                put(bore+fillet*(1-c),sign*(height-fillet+fillet*s),
-                    radial*(-c)+up*(sign*s),c*c);
-            }
-            put(bore-.002f,0,radial*(-1),1);
-        };
-        half(1);
-        half(-1);
-        reverse(slice.begin()+rows/2,slice.end());
-        return slice;
-    }
-};
-
-float studio(Vec n, Vec uv, float x, float y, const Lights& l) {
-    Vec refl=n*(2*n.z)-Vec{0,0,1};
-    float u=refl.x+.14f*x-.24f*l.x+.08f*y;
+float studio(Vec n, float groove, float x, float y, Vec view, const Lights& l) {
+    float facing=sat(n.x*view.x+n.y*view.y+n.z*view.z);
+    Vec refl=n*(2*facing)-view;
+    float u=refl.x+.18f*x-.24f*l.x+.08f*y;
     float v=refl.y+.09f*y-.26f*l.y;
     float s=l.size*(.8f+.8f*l.frost);
-    // White sweep, toplight and opposing strip boxes, with negative fill cards.
-    float tone=205.f+15*v+11*refl.z+6*y;
-    tone-=77*bell((u+.72f+.17f*v)/(.15f*s))*(.55f+.45f*refl.z);
-    tone-=99*bell((u-.38f+.21f*v)/(.135f*s))*(.6f+.4f*refl.z);
-    tone-=115*bell((v+.04f+.13f*u)/(.13f*s))*(.39f-.61f*refl.z);
-    tone-=62*bell((u+.08f-.12f*v)/(.23f*s))*(.5f-.5f*refl.z);
-    float key=58*bell((u+.22f-.13f*v)/(.38f*s))+
-              48*bell((v-.52f+.14f*u)/(.36f*s));
-    float edge=51*bell((u-.76f+.09f*v)/(.17f*s))+
-               44*bell((v+.40f+.08f*u)/(.14f*s))+
-               32*bell((u+.81f+.2f*v)/(.052f*s));
-    tone+=l.power*(key+l.rim*edge);
-    // The top face sees the white ceiling with a narrow flag off to the left.
-    Vec upright=camera({0,1,0});
-    float cap=n.y*upright.y+n.z*upright.z;
-    float card=201+20*x+9*y+42*l.power*bell((x+.48f-.24f*l.x+.08f*y)/(.37f*s))
-               -32*bell((x+.90f)/(.087f*s))+17*l.power*bell((x-.51f)/(.21f*s));
-    tone+=(card-tone)*sat((cap-.955f)/.042f);
-    tone=207+(tone-207)*(1.1f-.48f*l.frost);
-
-    if (uv.z>0) {
-        float local=uv.x-pi;
-        float t=uv.y*1320.f+1.6f*sinf(local*9);
-        float brush=(sinf(t)+sinf(t*1.786f+local*4)+sinf(t*.614f))*2.2f;
-        float inner=197+brush+12*uv.y-19*x*x+22*l.power*bell((x+.48f-.2f*l.x)/(.24f*s))
-                    +28*l.power*bell((x-.3f-.2f*l.x)/(.29f*s))-24*bell((x+.13f)/.22f);
-        inner-=32*bell((uv.y-height+.022f)/.022f)+29*bell((uv.y+height-.022f)/.018f);
-        float mark=engraving(-local,uv.y-.068f);
-        if (mark>0) {
-            float highlight=engraving(-local+.005f,uv.y-.073f);
-            inner+=-40*mark+110*(mark-highlight);
-        }
-        tone+=(inner-tone)*uv.z*.93f;
+    // Satin inside wall. Wide bands of reflected light, darkened at the lip.
+    if(groove>1 && groove<2.5f) {
+        float axial=(groove-2)*5.21f;
+        // Stagger the brushing in object space so the fine lines cannot form bands.
+        float t=axial*189.f+2.8f*sinf(n.y*39.f)+1.2f*sinf(n.x*84.f);
+        float grain=3.1f*sinf(31.3f*sinf(t)+5.5f*sinf(t*1.78f))+
+                    2.2f*sinf(13.9f*sinf(t*.73f)+1.4f*sinf(n.y*139.f));
+        float brushed=176-24*sq(n.y)+18*refl.z+10*v+grain;
+        float strip=n.y-.15f*l.y;
+        brushed+=l.power*(50*bell((strip-.095f)/(.35f*s))+
+                     41*bell((strip-.39f)/(.028f*s))*sat(.5f-axial)+
+                     52*bell((strip+.32f)/(.018f*s))*sat(.8f+axial));
+        brushed-=22*sq(axial)-6*axial;
+        if(groove<1.78f)brushed=156+grain+29*v;
+        return clamp(brushed,75.f,250.f);
     }
-    return tone;
+    if(groove>2.5f) {
+        float upper=sat((v+.04f)*4);
+        float spec=203.f+8*y-21*sq(v)+26*refl.z;
+        spec+=l.power*(95*bell((u+.42f-.1f*v)/(.43f*s))*bell((v-.26f)/(.74f*s))+
+                     48*bell((v+.48f-.16f*u)/(.31f*s))+
+                     l.rim*63*bell((u-.61f+.3f*v)/(.29f*s)));
+        spec-=upper*(150*bell((u-.17f+.1f*v)/(.089f*s))+
+                    74*bell((v-.88f-.045f*u)/(.17f*s)));
+        spec-=58*bell((v+.08f+.16f*u)/(.079f*s))*(.5f-.5f*refl.z);
+        spec-=64*(groove-3)+38*bell(facing/.185f);
+        spec=207+(spec-207)*(1.12f-.48f*l.frost);
+        if(spec>238)spec=238+16*(1-expf((238-spec)/16));
+        return max(33.f,spec);
+    }
+    // A broad white studio, a large softbox and a pair of tall silver strips.
+    float tone=204.f+9*v+8*refl.z+16*y;
+    float front=sat(.5f+.8f*refl.z);
+    float flags=159*bell((u+.41f+.16f*v)/(.094f*s))+
+                124*bell((u-.49f+.13f*v)/(.069f*s))+
+                 70*bell((u+.91f-.17f*v)/(.12f*s));
+    tone-=flags*front;
+    tone-=(1-front)*(95*bell((v+.16f+.095f*u)/(.145f*s))+
+                     70*bell((u+.38f-.25f*v)/(.127f*s))+
+                     38*bell((u-.57f+.14f*v)/(.24f*s)));
+    tone-=45*bell((v+.68f-.105f*u)/(.11f*s));
+    float key=71*bell((u+.19f-.17f*v)/(.28f*s))+
+              48*bell((v-.52f+.14f*u)/(.29f*s));
+    float edge=73*bell((u-.79f+.09f*v)/(.14f*s))+
+               44*bell((v+.42f+.08f*u)/(.15f*s))+
+               61*bell((u+.77f+.2f*v)/(.11f*s));
+    tone+=l.power*(key+l.rim*edge);
+    tone=207+(tone-207)*(1.12f-.48f*l.frost);
+    tone-=78*groove+55*bell(facing/.21f);
+    if(tone>232) tone=232+22*(1-expf((232-tone)/22));
+    return max(29.f,tone);
 }
 
 struct Frame {
     int w,h,aa;
-    float scale;
+    float scale,eyeZ;
     const Lights &light;
     vector<float> depth, value;
-    Frame(int width,int height,int aa,bool nav,const Lights& light):
-        w(width*aa),h(height*aa),aa(aa),scale(w*(nav?.445f:.451f)),light(light),
+    Frame(int width,int height,int aa,const Lights& light):
+        w(width*aa),h(height*aa),aa(aa),scale(camera85::focalPixels(w,h)),
+        // Frame the full turning envelope, not just the first pose.
+        eyeZ(hypotf(1,scale/(w*.46f))),light(light),
         depth(w*h),value(w*h){}
     void triangle(const Vertex &a, const Vertex &b, const Vertex &c){
         Vec ab=b.p-a.p,ac=c.p-a.p;
         float det=ab.x*ac.y-ab.y*ac.x;
-        if(fabsf(det)<1e-10f)return;
+        if(det<1e-10f)return;
         float inv=1/det;
         int left=max(0,int(ceilf(min({a.p.x,b.p.x,c.p.x})*scale+w*.5f-.5f)));
         int right=min(w-1,int((max({a.p.x,b.p.x,c.p.x}))*scale+w*.5f-.5f));
@@ -173,27 +117,33 @@ struct Frame {
                 float v=(dy*ab.x-dx*ab.y)*inv;
                 if(u<-.00001f || v<-.00001f || u+v>1.00001f)continue;
                 int index=j*w+i;
-                float z=a.p.z+ab.z*u+ac.z*v;
-                if(z<=depth[index])continue;
-                depth[index]=z;
+                float q=a.p.z+ab.z*u+ac.z*v;
+                if(q<=depth[index])continue;
+                depth[index]=q;
+                // Perspective-correct interpolation using inverse camera distance.
+                u*=b.p.z/q;
+                v*=c.p.z/q;
                 Vec n=(a.n*(1-u-v)+b.n*u+c.n*v).unit();
-                Vec uv=a.uv*(1-u-v)+b.uv*u+c.uv*v;
-                value[index]=studio(n,uv,x,y,light);
+                float groove=a.groove*(1-u-v)+b.groove*u+c.groove*v;
+                value[index]=studio(n,groove,x/q,y/q,Vec{-x,-y,1}.unit(),light);
             }
         }
     }
-    void render(float angle, const char* dir,int index){
+    void render(const avgvst::Mesh& mesh, float angle, const char* dir,int index){
         fill(depth.begin(),depth.end(),-2.f);
-        Mesh mesh;
-        auto prev=mesh.column(0,angle);
-        for(int i=1;i<=ribs*segments;i++){
-            auto curr=mesh.column(i,angle);
-            for(int j=1;j<Mesh::rows;j++){
-                triangle(prev[j-1],prev[j],curr[j]);
-                triangle(curr[j],curr[j-1],prev[j-1]);
-            }
-            prev=curr;
+        vector<Vertex> screen;
+        screen.reserve(mesh.vertices.size());
+        float sn=sinf(angle),cs=cosf(angle);
+        auto rotate=[=](float x,float y,float z) -> Vec {
+            return {cs*x-sn*y,z,-sn*x-cs*y};
+        };
+        for(auto& v:mesh.vertices){
+            Vec p=rotate(v.x,v.y,v.z)*(1.f/11.7f);
+            float q=1/(eyeZ-p.z);
+            screen.push_back({{p.x*q,p.y*q,q},rotate(v.nx,v.ny,v.nz),v.groove});
         }
+        for(const auto& face:mesh.triangles)
+            triangle(screen[face[0]],screen[face[1]],screen[face[2]]);
         vector<unsigned char> data(4*(w/aa)*(h/aa));
         auto dst=data.data();
         for(int j=0;j<h;j+=aa)for(int i=0;i<w;i+=aa){
@@ -205,7 +155,7 @@ struct Frame {
             }
             if(hits){
                 float c=total/hits, tint=1-sq(c/255.f);
-                dst[0]=roundf(c-.7f*tint);
+                dst[0]=roundf(max(0.f,c-.7f*tint));
                 dst[1]=roundf(c+.4f*tint);
                 dst[2]=roundf(c+2.7f*tint);
                 dst[3]=roundf(255.f*hits/(aa*aa));
@@ -222,16 +172,16 @@ struct Frame {
 }
 
 int main(int argc,char** argv){
-    if(argc<7)return 1;
+    if(argc<15)return 1;
+    const auto mesh=avgvst::loadMesh(argv[14]);
     int width=atoi(argv[1]),height=atoi(argv[2]),aa=atoi(argv[3]),count=atoi(argv[4]);
-    bool nav=atoi(argv[5])!=0;
     auto arg=[&](int i,float def){return argc>i?float(atof(argv[i])):def;};
     Lights light{arg(8,1),arg(9,1),arg(10,0),arg(11,0),arg(12,1),arg(13,.25f)};
     atomic<int> next{0};
     auto worker=[&](){
-        Frame frame(width,height,aa,nav,light);
+        Frame frame(width,height,aa,light);
         for(int i=next++;i<count;i=next++)
-            frame.render(arg(7,0)+2*pi*i/count,argv[6],i);
+            frame.render(mesh,arg(7,0)+2*pi*i/count,argv[6],i);
     };
     vector<thread> threads;
     for(int i=0;i<min(6,count);i++)threads.emplace_back(worker);

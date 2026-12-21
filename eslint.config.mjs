@@ -7,5 +7,5 @@ export default defineConfig([
   ...nextTypeScript,
   // Node's offline renderer and its tests are CommonJS entry points.
   { files: ["scripts/avgvst-menu/**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
-  globalIgnores([".next/**", "out/**", "public/media/**", "public/a/gallery/demo/jquery.min.js", "generated/**"]),
+  globalIgnores([".next/**", "out/**", "public/media/**", "public/a/gallery/demo/jquery.min.js", "public/a/menu/three/dist/**", "generated/**"]),
 ]);
