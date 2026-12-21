@@ -211,10 +211,15 @@ footer a,footer button{min-height:44px}
 
 /* V2. The summary and the four links share one strip and one Beads canvas. */
 .collection-toggle{display:none}
+.collection{
+  --travel-duration:440ms;
+  --travel:var(--travel-duration) linear(0,.044 4%,.163 10%,.396 20%,.605 31%,.762 43%,.868 55%,.932 66%,.97 77%,.992 90%,1);
+}
 .collection .collections.disclosure{
   --open-height:calc(40px + var(--grow));
   --cell:min(25vw,var(--open-height));
-  --travel:440ms linear(0,.044 4%,.163 10%,.396 20%,.605 31%,.762 43%,.868 55%,.932 66%,.97 77%,.992 90%,1);
+  --reveal-duration:150ms;
+  --reveal-delay:calc(var(--travel-duration) - var(--reveal-duration));
   position:relative;
   color:#fff;
   background:#000;
@@ -281,19 +286,25 @@ footer a,footer button{min-height:44px}
 }
 .disclosure .rail a:not(.beads){
   opacity:0;
+  pointer-events:none;
   transform:translateX(-20px);
   transition:opacity 105ms ease-out,transform 200ms ease-out;
 }
 .disclosure[data-open] .rail a:not(.beads){
   opacity:1;
+  pointer-events:auto;
   transform:none;
-  transition:opacity 175ms ease-out 105ms,transform 300ms cubic-bezier(.2,.8,.25,1) 90ms;
+  transition-property:opacity,transform,pointer-events;
+  transition-duration:var(--reveal-duration),var(--reveal-duration),0s;
+  transition-delay:var(--reveal-delay);
+  transition-timing-function:ease-out,cubic-bezier(.25,.65,.36,1),linear;
+  transition-behavior:normal,normal,allow-discrete;
 }
 /* Heading follows the bar. The 52 px photo margin gives back 40 px on open. */
 .disclosure + .beads-intro{padding-top:4px}
 .disclosure + .beads-intro .campaign{
   margin-top:52px;
-  transition:margin-top 440ms linear(0,.044 4%,.163 10%,.396 20%,.605 31%,.762 43%,.868 55%,.932 66%,.97 77%,.992 90%,1);
+  transition:margin-top var(--travel);
 }
 .disclosure[data-open] + .beads-intro .campaign{margin-top:12px}
 .disclosure + .beads-intro .campaign div{aspect-ratio:702/936}
