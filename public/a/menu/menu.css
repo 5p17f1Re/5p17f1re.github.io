@@ -302,20 +302,14 @@ footer a,footer button{min-height:44px}
   transition-timing-function:ease-out,var(--reveal-ease),linear;
   transition-behavior:normal,normal,allow-discrete;
 }
-/* Heading follows the bar. The 52 px photo margin gives back 40 px on open. */
 .disclosure + .beads-intro{padding-top:4px}
-.disclosure + .beads-intro .campaign{
-  margin-top:52px;
-  transition:margin-top var(--travel);
-}
-.disclosure[data-open] + .beads-intro .campaign{margin-top:12px}
 .disclosure + .beads-intro .campaign div{aspect-ratio:702/936}
 .disclosure + .beads-intro .campaign div:nth-child(2) img{top:-8.33%;height:123.29%}
 @media(max-width:374px){
   .disclosure .collection-toggle{font-size:11px;letter-spacing:.03em}
 }
 @media(prefers-reduced-motion:reduce){
-  .collection .collections.disclosure,.disclosure *, .disclosure + .beads-intro .campaign{transition:none!important}
+  .collection .collections.disclosure,.disclosure *{transition:none!important}
 }
 /* Only pre-rendered frames lack the dark studio material. */
 [data-menu="v2"][data-fallback] .art,
