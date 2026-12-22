@@ -31,7 +31,7 @@ export function setupStrip(nav,drivers){
   const candy=row.querySelector('.lollipops');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let disclosure=false,open=false,mouse=false,visible=true;
-  const spin=()=>drivers.get('beads').ambient(disclosure&&!open&&visible);
+  const spin=()=>drivers.get('beads').ambient(disclosure&&visible);
   function expand(value){
     if(open===value)return;
     open=value;
@@ -45,7 +45,6 @@ export function setupStrip(nav,drivers){
       const motion=beads.getAnimations().filter(a=>a.transitionProperty==='left');
       Promise.allSettled(motion.map(a=>a.finished)).then(()=>{beads.inert=false});
     }else beads.inert=false;
-    spin();
   }
   nav.addEventListener('pointerenter',e=>{
     if(!disclosure||e.pointerType==='touch')return;

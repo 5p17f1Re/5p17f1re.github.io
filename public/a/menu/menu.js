@@ -427,7 +427,7 @@
   }
   function goto(target) {
     const delta=turn(target,angle);
-    if (reduce.matches || Math.abs(delta)<.3) {angle=target;rest();draw();return}
+    if (reduce.matches || Math.abs(delta)<.3) {angle=target;rest();draw();if(ambient)sync();return}
     velocity=0;
     motion={from:angle,delta,to:target,ms:190+Math.abs(delta)*1.55,time:performance.now()};
     start('jump');
@@ -447,11 +447,11 @@
   function sync() {
     title();
     if (dragging || mode==='spin') return;
-    if (ambient && !reduce.matches && !document.hidden) {
-      if(mode!=='ambient')start('ambient');
-    } else if ((pointer || inspecting || focus) && !reduce.matches && !document.hidden) {
+    if ((pointer || inspecting || focus) && !reduce.matches && !document.hidden) {
       if(mode==='front')velocity=0;
       if (mode!=='hover') start('hover');
+    } else if (ambient && !reduce.matches && !document.hidden) {
+      if(mode!=='ambient')start('ambient');
     } else if (mode==='ambient')rest();
     else if (mode==='hover') {if(flip)front();else coast()}
   }
@@ -472,7 +472,7 @@
     seek(degrees){angle=norm(degrees);draw()},
     redraw:draw
   });
-  const toggle=()=>{if(mode==='spin'){rest();draw()}else start('spin')};
+  const toggle=()=>{if(mode==='spin'){rest();draw();if(ambient)sync()}else start('spin')};
   function apply(draft){
     position(art,draft.framing);
     if(inspect)position(scene,draft.framing);
@@ -486,7 +486,6 @@
   const controls={
     ambient(on){
       ambient=on;
-      if(on)pointer=focus=false;
       sync();
     },
     rotate(on){if(on!==(mode==='spin'))toggle()},

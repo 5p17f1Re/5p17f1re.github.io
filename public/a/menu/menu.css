@@ -218,8 +218,10 @@ footer a,footer button{min-height:44px}
 .collection .collections.disclosure{
   --open-height:calc(40px + var(--grow));
   --cell:min(25vw,var(--open-height));
-  --reveal-duration:150ms;
+  --reveal-duration:300ms;
+  --fade-duration:100ms;
   --reveal-delay:calc(var(--travel-duration) - var(--reveal-duration));
+  --reveal-ease:cubic-bezier(.36,.14,.4,1);
   position:relative;
   color:#fff;
   background:#000;
@@ -287,8 +289,8 @@ footer a,footer button{min-height:44px}
 .disclosure .rail a:not(.beads){
   opacity:0;
   pointer-events:none;
-  transform:translateX(-20px);
-  transition:opacity 105ms ease-out,transform 200ms ease-out;
+  transform:translateX(-80px);
+  transition:opacity var(--fade-duration) ease-out,transform var(--reveal-duration) ease-out;
 }
 .disclosure[data-open] .rail a:not(.beads){
   opacity:1;
@@ -296,8 +298,8 @@ footer a,footer button{min-height:44px}
   transform:none;
   transition-property:opacity,transform,pointer-events;
   transition-duration:var(--reveal-duration),var(--reveal-duration),0s;
-  transition-delay:var(--reveal-delay);
-  transition-timing-function:ease-out,cubic-bezier(.25,.65,.36,1),linear;
+  transition-delay:var(--reveal-delay),var(--reveal-delay),var(--travel-duration);
+  transition-timing-function:ease-out,var(--reveal-ease),linear;
   transition-behavior:normal,normal,allow-discrete;
 }
 /* Heading follows the bar. The 52 px photo margin gives back 40 px on open. */
