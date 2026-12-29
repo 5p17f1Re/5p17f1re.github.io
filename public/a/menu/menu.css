@@ -142,7 +142,7 @@ footer a,footer button{min-height:44px}
 /* Beads · 12-column editorial grid. At 1440 the columns span 226, 464 and 702px. */
 .beads-intro{margin:0 12px 12px;color:#000;font:18px/20px Wremena,"Times New Roman",serif;letter-spacing:-.03em}
 .beads-intro :is(h1,p,dl,dd){margin:0}
-.collection-heading{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start}
+.collection-heading{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:stretch}
 .collection-meta{grid-column:span 2}
 .collection-meta div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-bottom:1px solid}
 .collection-name{display:flex;align-items:flex-start;grid-column:span 4;border-bottom:1px solid}
@@ -176,6 +176,10 @@ footer a,footer button{min-height:44px}
   overflow:clip;
   transition:height 300ms cubic-bezier(.22,.78,.26,1);
 }
+/* The initial strip already has its final height. Reveal only finished artwork. */
+.collection .collections[data-loading] .rail{opacity:0}
+.collection .collections:not([data-loading]) .rail{transition:opacity 140ms ease-out}
+.collection .collections[data-loading] .rail img{display:none}
 /* Four adjacent squares follow the actual, animated height of the strip. */
 .collection .rail{width:min(400cqh,100%);height:100%}
 .collection .rail a{container-type:size}
@@ -212,9 +216,10 @@ footer a,footer button{min-height:44px}
 /* V2. The summary and the four links share one strip and one Beads canvas. */
 .collection-toggle{display:none}
 .collection{
-  --travel-duration:440ms;
-  --travel:var(--travel-duration) linear(0,.044 4%,.163 10%,.396 20%,.605 31%,.762 43%,.868 55%,.932 66%,.97 77%,.992 90%,1);
+  --travel-duration:360ms;
+  --travel:var(--travel-duration) cubic-bezier(.36,0,.2,1);
 }
+.collection > header:has(+ .collections[data-menu="v2"]){box-shadow:none}
 .collection .collections.disclosure{
   --open-height:calc(40px + var(--grow));
   --cell:min(25vw,var(--open-height));
@@ -251,18 +256,18 @@ footer a,footer button{min-height:44px}
   position:absolute;
   top:50%;
   translate:0 -50%;
-  transition:opacity 140ms ease 155ms;
+  transition:opacity 140ms ease 240ms;
 }
 .disclosure .collection-toggle span:first-child{
   left:92px;
-  transition:opacity 140ms ease 160ms,left var(--travel);
+  transition:opacity 120ms ease var(--travel-duration),transform 150ms ease-out var(--travel-duration);
 }
 .disclosure .collection-toggle span:last-child{right:12px}
 .disclosure[data-open] .collection-toggle{pointer-events:none}
 .disclosure[data-open] .collection-toggle span{opacity:0;transition:opacity 100ms ease}
 .disclosure[data-open] .collection-toggle span:first-child{
-  left:calc(50% + var(--cell) + 8px);
-  transition:opacity 160ms ease,left var(--travel);
+  transform:translateX(20px);
+  transition:opacity 65ms ease-out,transform 100ms ease-out;
 }
 .collection .disclosure .rail{width:100%;height:100%}
 .collection .disclosure .rail a{
@@ -276,16 +281,12 @@ footer a,footer button{min-height:44px}
 .disclosure .lollipops{left:calc(50% - var(--cell))}
 .disclosure .echo{left:calc(50% + var(--cell))}
 .collection .disclosure .rail a.beads{
-  left:12px;
-  width:72px;
-  height:72px;
-  transition:left var(--travel),width var(--travel),height var(--travel);
-}
-.collection .disclosure[data-open] .rail a.beads{
+  /* Keep the open cell fixed. The closed ring is centred at x=48 px. */
   left:50%;
-  width:var(--cell);
-  height:var(--open-height);
+  transform:translateX(calc(48px - 50cqw - 50%)) scale(var(--rest-scale,.6));
+  transition:transform var(--travel);
 }
+.collection .disclosure[data-open] .rail a.beads{transform:none}
 .disclosure .rail a:not(.beads){
   opacity:0;
   pointer-events:none;
@@ -309,7 +310,7 @@ footer a,footer button{min-height:44px}
   .disclosure .collection-toggle{font-size:11px;letter-spacing:.03em}
 }
 @media(prefers-reduced-motion:reduce){
-  .collection .collections.disclosure,.disclosure *{transition:none!important}
+  .collection .collections.disclosure,.disclosure *,.collection .collections .rail{transition:none!important}
 }
 /* Only pre-rendered frames lack the dark studio material. */
 [data-menu="v2"][data-fallback] .art,

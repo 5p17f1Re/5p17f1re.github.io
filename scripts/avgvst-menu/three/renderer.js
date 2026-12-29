@@ -44,11 +44,11 @@ function renderer(canvas,w,h){
   return gpu;
 }
 
-async function model(id, loader){
+async function model(id,loader,thumbnails){
   const bytes=window.menuModels?.[id];
   const {scene}=bytes
     ?await loader.parseAsync(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0)).buffer,'')
-    :await loader.loadAsync('models/'+id+'.glb');
+    :await loader.loadAsync((thumbnails?'models/nav/':'models/')+id+'.glb');
   const parts=[];
   scene.traverse(mesh=>{
     if(!mesh.isMesh)return;
@@ -80,7 +80,7 @@ function poseModel(m,key,deg,draft,dark){
   }
 }
 
-export async function makeRenderer(ids,hero,selected,{base='',onLost,shapes={}}={}){
+export async function makeRenderer(ids,hero,selected,{base='',onLost,shapes={},thumbnails=false}={}){
   // One small surface shared by the four thumbnails. The large view draws
   // directly to its visible GL canvas and never needs a GPU-to-CPU readback.
   const compact=matchMedia('(pointer:coarse), (max-width:740px)').matches;
@@ -90,7 +90,7 @@ export async function makeRenderer(ids,hero,selected,{base='',onLost,shapes={}}=
   async function load(id){
     if(models.has(id))return;
     if(!pending.has(id)){
-      const task=model(id,loader).then(async m=>{
+      const task=model(id,loader,thumbnails).then(async m=>{
         await rail.compileAsync(m.scene,m.small);
         models.set(id,m);
       }).finally(()=>pending.delete(id));

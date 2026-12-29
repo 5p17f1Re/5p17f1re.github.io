@@ -1,7 +1,6 @@
-import {createDialKit,createDialRoot} from 'dialkit/vanilla';
 import {makeRenderer} from './renderer.js';
 import {forms,geometry,readForms,assignForms} from './forms.js';
-import {menuVersion,registerVersions,setupStrip} from './strip.js';
+import {setupStrip} from './strip.js';
 
 const variants={'01':'01 Целиком','02':'02 Серебро','03':'03 Белый','04':'04 Цитрин','05':'05 Блики'};
 const colours={white:'Белый',rose:'Розовый',amber:'Янтарный',yellow:'Жёлтый',mint:'Зелёный'};
@@ -9,11 +8,18 @@ const angles={front:0,side:90,back:180,other:270};
 const select=(value,labels)=>({type:'select',default:value,options:Object.entries(labels).map(([value,label])=>({value,label}))});
 const action=label=>({type:'action',label});
 
-export function createCollection(names,drafts,sections){
+const names={hearts:'Hearts',beads:'Beads',lollipops:'Lollipops',echo:'Echo'};
+const defaults=MENU_DEFAULTS;
+const config=window.avgvstMenu;
+const drafts=Object.fromEntries(Object.keys(names).map(key=>[key,{...defaults[key],...structuredClone(config[key])}]));
+window.menuCollection=createCollection(names,drafts,MENU_SECTIONS);
+
+function createCollection(names,drafts,sections){
   const initial=structuredClone(drafts);
   const local=document.body.hasAttribute('data-workshop');
   const ids=Object.keys(names);
-  let layout=menuVersion(),setLayout,activeVersion;
+  const rail=document.querySelector('.collections');
+  let layout=rail.dataset.menu||'v1',setLayout,activeVersion;
   const choices=readForms();
   if(layout!=='v1'&&!new URLSearchParams(location.search).has('beads'))choices.beads='ring';
   const saved={
@@ -23,7 +29,6 @@ export function createCollection(names,drafts,sections){
   };
   const shapes=assignForms(choices);
   const requested={...choices};
-  const rail=document.querySelector('.collections');
   const growth='Прибавка при наведении, px';
   const baseAngles=Object.fromEntries(ids.map(key=>[key,drafts[key].motion.start]));
   let extra=48,random=true,drawModel;
@@ -68,7 +73,7 @@ export function createCollection(names,drafts,sections){
   const driver=()=>drivers.get(id);
   const archive=()=>id==='lollipops'&&version!=='05';
   const page={
-    drivers,connect,render:null,
+    drivers,connect,attachControls,render:null,
     variant:()=>version==='05'?drafts.lollipops.color:version,
     playingChanged(key,on){
       if(flags[key].playing===on)return;
@@ -242,14 +247,29 @@ export function createCollection(names,drafts,sections){
     }
   }
 
-  function connect(){
-    setLayout=setupStrip(rail,drivers);
-    setLayout(layout);
+  function attachControls({createDialKit,createDialRoot,registerVersions}){
     panel=createDialKit('Меню',controls(),{id:'avgvst-collection',persist:false,onAction});
     activeVersion=registerVersions(panel,layout,growth);
-    resize(saved[layout].extra);
     createDialRoot({mode:'popover',position:'bottom-right',defaultOpen:false,theme:'light'});
     panel.subscribe(change,false);
+    refresh();
+  }
+
+  function loadControls(){
+    if(window.menuModels||new URLSearchParams(location.search).get('controls')==='0')return;
+    const style=document.createElement('link');
+    style.rel='stylesheet';
+    style.href='three/dist/dials.css';
+    const script=document.createElement('script');
+    script.src='three/dist/dials.js';
+    style.onload=()=>document.head.append(script);
+    document.head.append(style);
+  }
+
+  function connect(){
+    setLayout=setupStrip(rail,drivers);
+    resize(saved[layout].extra);
+    setLayout(layout);
     window.addEventListener('hashchange',()=>{
       readHash();
       drivers.get('lollipops').select();
@@ -269,23 +289,30 @@ export function createCollection(names,drafts,sections){
   function redraw(){
     for(const item of drivers.values())item.redraw();
   }
+  function reveal(){
+    if(!rail.hasAttribute('data-loading'))return;
+    rail.removeAttribute('data-loading');
+    requestAnimationFrame(()=>requestAnimationFrame(loadControls));
+  }
   function onLost(){
     page.render=null;
     rail.dataset.fallback='';
     for(const key in shapes)document.querySelector('.rail .'+key).removeAttribute('data-shape');
     shuffle();
     redraw();
+    reveal();
   }
   async function enable3D(){
     try{
-      drawModel=await makeRenderer(ids,null,null,{base:'three/',onLost,shapes});
+      drawModel=await makeRenderer(ids,null,null,{base:'three/',onLost,shapes,thumbnails:true});
+      shuffle();
       page.render=(key,angle,ctx,colour)=>{
         if(key==='lollipops'&&colour!==drafts[key].color)return false;
         return drawModel(key,angle,drafts[key],ctx,true,layout==='v2');
       };
       if(requested.beads!==choices.beads)changeShape('beads',requested.beads);
-      shuffle();
       redraw();
+      reveal();
     }catch(error){
       console.warn('Меню использует кадры WebP.',error);
       onLost();

@@ -1,29 +1,3 @@
-import {DialStore} from 'dialkit/vanilla';
-
-export function menuVersion(){
-  const value=new URLSearchParams(location.search).get('menu');
-  return value==='v2'||value==='gray'?value:'v1';
-}
-
-// Use the built-in version gallery, including when opening a direct link.
-export function registerVersions(panel,initial,growth){
-  const {id}=panel;
-  panel.setValue(growth,80);
-  const black=DialStore.savePreset(id,'V2');
-  const gray=DialStore.savePreset(id,'V2 · Серая');
-  DialStore.clearActivePreset(id);
-  if(initial!=='v1')DialStore.loadPreset(id,initial==='gray'?gray:black);
-  const variants=new Map([[null,'v1'],[black,'v2'],[gray,'gray']]);
-  let last=initial;
-  return ()=>{
-    const active=DialStore.getActivePresetId(id);
-    // A user-created copy starts with its parent's layout.
-    if(!variants.has(active))variants.set(active,last);
-    last=variants.get(active);
-    return last;
-  };
-}
-
 export function setupStrip(nav,drivers){
   const row=nav.querySelector('.rail');
   const toggle=nav.querySelector('.collection-toggle');
@@ -32,8 +6,20 @@ export function setupStrip(nav,drivers){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let disclosure=false,open=false,mouse=false,visible=true;
   const spin=()=>drivers.get('beads').ambient(disclosure&&visible);
+  // Only react to cell size changes, never to the strip's animated height.
+  const scale=new ResizeObserver(([entry])=>{
+    if(!disclosure)return;
+    const {width,height}=entry.contentRect;
+    if(width&&height){
+      const size=Math.min(height,1.3*width);
+      beads.style.setProperty('--rest-scale',72/size);
+    }
+  });
+  scale.observe(beads);
+  let moveId=0;
   function expand(value){
     if(open===value)return;
+    const move=++moveId;
     open=value;
     row.inert=disclosure&&!open;
     toggle.tabIndex=open?-1:0;
@@ -42,12 +28,13 @@ export function setupStrip(nav,drivers){
     // A ring travelling underneath a stationary pointer is not a hover.
     if(open&&mouse&&!reduced.matches){
       beads.inert=true;
-      const motion=beads.getAnimations().filter(a=>a.transitionProperty==='left');
-      Promise.allSettled(motion.map(a=>a.finished)).then(()=>{beads.inert=false});
+      const motion=beads.getAnimations().filter(a=>a.transitionProperty==='transform');
+      Promise.allSettled(motion.map(a=>a.finished)).then(()=>{if(move===moveId)beads.inert=false});
     }else beads.inert=false;
   }
-  nav.addEventListener('pointerenter',e=>{
-    if(!disclosure||e.pointerType==='touch')return;
+  // Layout and hydration can generate pointerenter under a parked cursor.
+  nav.addEventListener('pointermove',e=>{
+    if(!disclosure||mouse||e.pointerType==='touch')return;
     mouse=true;
     expand(true);
   });

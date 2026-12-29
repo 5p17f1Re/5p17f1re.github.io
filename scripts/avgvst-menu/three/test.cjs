@@ -23,7 +23,7 @@ async function verify(){
     assert.equal(preview.url,base+'/?engine=three&model=hearts');
     const html=await preview.text();
     assert.ok(html.includes('dist/demo.js')&&html.includes('Замерить FPS'));
-    for(const name of ['demo.js','demo.css']){
+    for(const name of ['demo.js','demo.css','collection.js','dials.js','dials.css']){
       const res=await fetch(base+'/dist/'+name);
       assert.equal(res.status,200);
       assert.ok((await res.text()).length>1000);
@@ -53,6 +53,30 @@ async function verify(){
       assert.ok(size.x>5&&size.x<30&&size.y>8&&size.y<30,id+' scale in mm');
     }
     console.log('Three.js · four GLB files, '+bytes+' bytes, named parts, scale and instance counts OK');
+    const models=path.join(page,'three','models');
+    const files=(await fs.readdir(models)).filter(name=>name.endsWith('.glb'));
+    for(const name of files){
+      const full=await fs.readFile(path.join(models,name));
+      const data=await (await fetch(base+'/models/nav/'+name)).arrayBuffer();
+      assert.ok(data.byteLength<full.length,name+' thumbnail should be smaller');
+      const original=(await new GLTFLoader().parseAsync(new Uint8Array(full).buffer,'')).scene;
+      const preview=(await new GLTFLoader().parseAsync(data,'')).scene;
+      assert.equal(preview.children.length,original.children.length);
+      for(const src of original.children){
+        const copy=preview.getObjectByName(src.name);
+        assert.equal(copy.material.name,src.material.name);
+        assert.equal(copy.count,src.count);
+        const {attributes,index}=copy.geometry;
+        assert.deepEqual(Object.keys(attributes).sort(),Object.keys(src.geometry.attributes).sort());
+        for(const a of Object.values(attributes))assert.equal(a.count,attributes.position.count);
+        assert.ok(index.count>0 && index.count%3===0);
+        assert.ok(index.array.every(i=>i<attributes.position.count));
+        if(['YES','NO'].includes(src.name))assert.equal(index.count,src.geometry.index.count);
+        const bounds=new Box3().setFromObject(src),lod=new Box3().setFromObject(copy);
+        assert.ok(bounds.min.distanceTo(lod.min)<.15 && bounds.max.distanceTo(lod.max)<.15,name+' / '+src.name);
+      }
+    }
+    console.log('Menu · '+files.length+' simplified GLBs, bounds, materials, instances and lettering OK');
   } finally {server.close()}
 }
 verify().catch(e=>{console.error(e);process.exitCode=1});

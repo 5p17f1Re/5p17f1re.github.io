@@ -132,9 +132,16 @@
       total: repeats>1 ? 24 : id < '04' ? 144 : 288,
       sheets: settings.sheets || (id === '03' ? 2 : id === '04' ? 3 : 4),
       cache: new Map(),
-      icon: image(folder + 'icon.png'),
+      icon: collection && id==='05' && !rail.hasAttribute('data-fallback') ? null : image(folder + 'icon.png'),
       poster: inspect && !live ? image(folder + 'poster.webp') : null
     };
+    // A live GLB needs neither the PNG nor its load event to start.
+    if(!next.icon){
+      active=next;
+      if(legacy)link.dataset.version=id;
+      draw();
+      return;
+    }
     // Never let a slower, superseded request replace a later selection.
     Promise.all([loaded(next.icon), next.poster && loaded(next.poster)]).then(() => {
       if (serial !== choice) return;
@@ -212,11 +219,17 @@
       scene.setAttribute('aria-valuetext', deg + '°');
       for (const b of presets) b.setAttribute('aria-pressed', Number(b.dataset.angle) === deg);
     }
+    // Wait for WebGL before requesting a large fallback atlas.
+    if(collection && active?.id==='05' && !collection.render && !rail.hasAttribute('data-fallback'))return;
     if(collection?.render && active?.id==='05' && navCtx){
       if(collection.render(key,angle,navCtx,active.name)){
-        icon.hidden=true;small.hidden=false;
+        if(small.hidden){icon.hidden=true;small.hidden=false}
         return;
       }
+    }
+    if(collection && active && !active.icon && rail.hasAttribute('data-fallback')){
+      icon.src=src(active.folder+'icon.png');
+      active.icon=icon;
     }
     if(live && active && navCtx){
       if(!live(key,angle,navCtx,active.name,mode!=='idle'||!!dragging||experiment.running))return;
@@ -348,7 +361,8 @@
       add(swing.x,dx);add(swing.y,dy);add(swing.roll,dx*.65);
       if(!frame)frame=requestAnimationFrame(tick);
     }
-    surface.addEventListener('pointerenter',enter,{passive:true});
+    // In the editor a newly loaded object may appear under a parked cursor.
+    if(collection)surface.addEventListener('pointerenter',enter,{passive:true});
     surface.addEventListener('pointermove',move,{passive:true});
     for(const event of ['pointerleave','pointercancel','pointerdown']){
       surface.addEventListener(event,()=>{point=box=null});

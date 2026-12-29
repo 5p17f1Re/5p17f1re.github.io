@@ -6,8 +6,10 @@
   <meta name="robots" content="noindex,nofollow">
   <title>AVGVST — Меню коллекций</title>
   <link rel="icon" href="data:,">
+  <link rel="preload" href="assets/wremena.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/gramatika.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fugue.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="menu.css">
-  <link rel="stylesheet" href="three/dist/demo.css">
 </head>
 <body class="collection">
   <header>
@@ -27,22 +29,34 @@
     </nav>
   </header>
   <nav class="collections" aria-label="Постоянные коллекции">
+    <script data-menu-init>
+      // Choose the correct strip height before the browser lays out the first row.
+      (() => {
+        const nav = document.currentScript.parentElement;
+        const mode = new URLSearchParams(location.search).get('menu');
+        nav.dataset.loading = '';
+        if (mode === 'v2' || mode === 'gray') {
+          nav.dataset.menu = mode;
+          nav.classList.add('disclosure');
+        }
+      })();
+    </script>
     <button class="collection-toggle" type="button" aria-controls="collection-links" aria-expanded="false">
       <span>Beads</span><span>Постоянная коллекция</span>
     </button>
     <div class="rail" id="collection-links">
       <a data-object="hearts" aria-label="Hearts" class="hearts" href="https://jewelry-in-august.com/collections/heart-of-avgvst.html">
-        <div class="swing"><div class="art turntable"><img src="assets/hearts/default/icon.png" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
+        <div class="swing"><div class="art turntable"><img src="assets/hearts/default/icon.png" loading="lazy" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
       </a>
       <a data-object="beads" class="beads" href="https://jewelry-in-august.com/collections/beads.html" aria-label="Beads">
-        <div class="swing"><div class="art turntable"><img src="assets/beads/default/icon.png" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
+        <div class="swing"><div class="art turntable"><img src="assets/beads/default/icon.png" loading="lazy" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
       </a>
       <a data-object="lollipops" aria-label="Lollipops" class="lollipops" href="https://jewelry-in-august.com/collections/lollipops.html" data-version="05">
-        <div class="swing"><div class="art"><img src="assets/lollipops/white/icon.png" width="104" height="128" alt="">
+        <div class="swing"><div class="art"><img src="assets/lollipops/white/icon.png" loading="lazy" width="104" height="128" alt="">
         <canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
       </a>
       <a data-object="echo" aria-label="Echo" class="echo" href="https://jewelry-in-august.com/collections/echo-1.html">
-        <div class="swing"><div class="art turntable"><img src="assets/echo/default/icon.png" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
+        <div class="swing"><div class="art turntable"><img src="assets/echo/default/icon.png" loading="lazy" width="104" height="128" alt=""><canvas aria-hidden="true" width="208" height="256" hidden></canvas></div></div>
       </a>
     </div>
   </nav>
@@ -69,7 +83,7 @@
   <script src="assets/beads/config.js"></script>
   <script src="assets/lollipops/config.js"></script>
   <script src="assets/echo/config.js"></script>
-  <script src="three/dist/demo.js"></script>
+  <script src="three/dist/collection.js"></script>
   <script src="menu.js"></script>
 </body>
 </html>

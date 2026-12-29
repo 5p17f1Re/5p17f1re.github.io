@@ -3,7 +3,6 @@ import 'dialkit/vanilla/styles.css';
 import './demo.css';
 import {makeRenderer} from './renderer.js';
 import {meter} from './meter.js';
-import {createCollection} from './collection.js';
 import {assignForms,forms,readForms} from './forms.js';
 
 const defaults=MENU_DEFAULTS, sections=MENU_SECTIONS;
@@ -17,11 +16,7 @@ const label=$('.notice');
 const config=window.avgvstMenu;
 const drafts=Object.fromEntries(ids.map(key=>[key,{...defaults[key],...structuredClone(config[key])}]));
 const draft=drafts[id];
-if(document.body.classList.contains('collection')){
-  window.menuCollection=createCollection(names,drafts,sections);
-}else{
-  comparison();
-}
+comparison();
 
 function comparison(){
 const choices=readForms();
